@@ -37,7 +37,7 @@ function about() {
   return `<div class="panel about">
     <div class="row"><h2>ABOUT THE MAKER</h2><button class="iconbtn" data-act="close" style="flex:none">Close</button></div>
     <div class="maker-head">${A.avatar({ face: 2, body: 9, bottom: 9, top: 6 }, 96)}
-      <div><p class="px" style="font-size:16px;color:var(--gold)">CESAR</p><p class="dim">Built Banker vs Repo for the holiday party.</p></div></div>
+      <div><p class="px" style="font-size:16px;color:var(--gold)">CESAR</p><p class="dim">Creator &amp; Developer, Banker vs Repo</p></div></div>
     <ul class="cv">
       <li><b>YEG Startup Community Awards</b><span>One of the event leads · ${ext('https://yegstartupawards.ca', 'yegstartupawards.ca')}</span></li>
       <li><b>Founder &amp; Grant Advisor, Northern Valley Partners</b><span>${ext('https://northernvalley.ca', 'northernvalley.ca')}</span></li>
