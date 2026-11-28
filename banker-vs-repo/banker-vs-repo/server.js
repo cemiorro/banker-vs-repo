@@ -201,6 +201,7 @@ function botsAct(r) {
       if (!b.alive || r.night.picks[b.id]) return;
       const need = r.night.need[b.id];
       let opts = alive(r).filter(q => b.role === 'repo' ? q.role !== 'repo' : b.role === 'banker' ? (q.id !== b.id || !b.selfSave) : q.id !== b.id);
+      if (b.role === 'repo' && !b.selfSave && Math.random() < 0.15) { nightSubmit(r, b, [b.id].concat(shuffle(opts).map(q => q.id)).slice(0, Math.min(need, opts.length + 1))); return; }
       let picks = shuffle(opts).slice(0, Math.min(need, opts.length)).map(q => q.id);
       if (b.role === 'banker' && !b.selfSave && b.rating >= 5) picks = [b.id].concat(picks.filter(id => id !== b.id)).slice(0, Math.min(need, opts.length));
       nightSubmit(r, b, picks);
@@ -296,7 +297,7 @@ function nightSubmit(r, p, targets) {
   const valid = t => {
     const q = r.players.get(t);
     if (!q || !q.alive) return false;
-    if (p.role === 'repo') return q.role !== 'repo';
+    if (p.role === 'repo') return q.role !== 'repo' || (t === p.id && !p.selfSave);
     if (p.role === 'banker') return t !== p.id || !p.selfSave;
     return t !== p.id;
   };
@@ -318,6 +319,7 @@ function resolveNight(r) {
         t = opts.slice(0, r.night.need[p.id]).map(q => q.id);
       }
       tows.push(...t);
+      if (t.includes(p.id)) p.selfSave = true; // used his one self-repossession
     } else if (p.role === 'banker' && t) {
       funds.push(...t);
       if (t.includes(p.id)) p.selfSave = true;
@@ -333,7 +335,7 @@ function morning(r, tows, funds) {
   const defaults = [];
   for (const p of alive(r)) {
     const d = delta[p.id] || 0;
-    if (p.role === 'repo') { const b = p.cover; p.cover = clamp(p.cover + Math.min(0, d), 1, 5); p.nightDelta = p.cover - b; }
+    if (p.role === 'repo') { const b = p.cover; p.cover = clamp(p.cover + d, 1, 5); p.nightDelta = p.cover - b; }
     else {
       const b = p.rating; p.rating = clamp(p.rating + d, 1, 6); p.nightDelta = p.rating - b;
       if (p.rating >= 6) { p.alive = false; p.outReason = 'default'; defaults.push({ id: p.id, role: p.role }); }
