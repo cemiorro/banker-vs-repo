@@ -79,7 +79,7 @@ function removePlayer(r, pid) {
 }
 
 function passHost(r) {
-  const next = [...r.players.values()].sort((a, b) => a.joined - b.joined).find(p => p.connected && p.id !== r.host);
+  const next = [...r.players.values()].sort((a, b) => a.joined - b.joined).find(p => p.connected && !p.bot && p.id !== r.host);
   if (next) r.host = next.id;
 }
 
@@ -90,12 +90,94 @@ function setPhase(r, phase, ms, next) {
   r.total = ms || 0;
   if (ms && next) r.timer = setTimeout(() => next(r), ms);
   broadcast(r);
+  botsAct(r);
+}
+
+// ---------- chat ----------
+function pushChat(r, p, text) {
+  r.chatN = (r.chatN || 0) + 1;
+  r.chat = (r.chat || []).concat({ n: r.chatN, id: p.id, name: p.name, text, bot: !!p.bot }).slice(-40);
+}
+function emitReact(r, id, e) {
+  for (const q of r.players.values()) if (q.connected && q.sid) io.to(q.sid).emit('react', { id, e });
+}
+
+// ---------- bots ----------
+const BOT_NAMES = ['Loonie Larry', 'Toonie Tina', 'Audit Annie', 'Margin Mo', 'Ledger Lou', 'Prime Pat', 'Collateral Carl', 'Equity Eve', 'Covenant Cam', 'Interest Ivy'];
+const BOT_LINES = [
+  'My risk rating is {rating}. Totally fine.',
+  '{name} has been really quiet...',
+  'I don\'t trust {name}.',
+  'That event barely touched me.',
+  'Who got towed last night? That\'s our clue.',
+  'I\'m honest, I swear on my RRSP.',
+  '{name}, what\'s your rating?',
+  'Something smells like a tow truck.',
+  'I\'m voting {name}.',
+  'Let\'s not skip. The Repo loves a skip.',
+  'My {ind} business is doing great, thanks for asking.',
+  'If I default, it was {name}.',
+  'Banker, if you\'re out there, I could use some cash.',
+  'Hmm. {name} is acting shady.'
+];
+function addBot(r) {
+  const used = [...r.players.values()].map(p => p.name);
+  const name = BOT_NAMES.find(n => !used.includes(n)) || 'Bot ' + (r.players.size + 1);
+  const ri = n => Math.floor(Math.random() * n);
+  const id = 'bot_' + Math.random().toString(36).slice(2, 8);
+  r.players.set(id, { id, name, bot: true, avatar: { face: ri(D.FACE.length), body: ri(D.CLOTH.length), bottom: ri(D.CLOTH.length), top: ri(D.TOPS.length) },
+    city: 'yeg', sid: null, connected: true, joined: Date.now(), alive: true, role: null, industry: null, rating: 3, cover: 3, selfSave: false, outReason: null, lastDelta: 0, nightDelta: 0 });
+}
+function botLine(r, b) {
+  const others = alive(r).filter(q => q.id !== b.id && !(b.role === 'repo' && q.role === 'repo'));
+  const t = others.length ? rnd(others).name : 'someone';
+  return rnd(BOT_LINES).replace('{name}', t)
+    .replace('{rating}', b.role === 'repo' ? b.cover : b.rating)
+    .replace('{ind}', (D.INDUSTRIES[b.industry] || 'business').replace(/ \(.*\)/, '').toLowerCase());
+}
+function botsAct(r) {
+  const bots = [...r.players.values()].filter(p => p.bot);
+  if (!bots.length) return;
+  const token = r.phase + ':' + r.round;
+  const later = (ms, fn) => setTimeout(() => { if (rooms.has(r.code) && r.phase + ':' + r.round === token) fn(); }, ms / SPEED);
+  for (const b of bots) {
+    if (r.phase === 'roles') later(800 + Math.random() * 1500, () => { r.ready.add(b.id); checkAll(r) || broadcast(r); });
+    if (!b.alive) continue;
+    if (r.phase === 'night') later(1500 + Math.random() * 4000, () => {
+      if (!b.alive || r.night.picks[b.id]) return;
+      const need = r.night.need[b.id];
+      let opts = alive(r).filter(q => b.role === 'repo' ? q.role !== 'repo' : b.role === 'banker' ? (q.id !== b.id || !b.selfSave) : q.id !== b.id);
+      let picks = shuffle(opts).slice(0, Math.min(need, opts.length)).map(q => q.id);
+      if (b.role === 'banker' && !b.selfSave && b.rating >= 5) picks = [b.id].concat(picks.filter(id => id !== b.id)).slice(0, Math.min(need, opts.length));
+      nightSubmit(r, b, picks);
+    });
+    if (r.phase === 'discuss') {
+      const n = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) later(3000 + Math.random() * r.total * SPEED * 0.6, () => { if (b.alive) { pushChat(r, b, botLine(r, b)); broadcast(r); } });
+      if (Math.random() < 0.5) later(2000 + Math.random() * 20000, () => emitReact(r, b.id, rnd(['👀', '🤨', '🤥', '😂'])));
+      later(r.total * SPEED * (0.35 + Math.random() * 0.3), () => { if (b.alive) { r.ready.add(b.id); checkAll(r) || broadcast(r); } });
+    }
+    if (r.phase === 'vote') later(3000 + Math.random() * 7000, () => {
+      if (!b.alive || r.votes[b.id]) return;
+      const opts = alive(r).filter(q => q.id !== b.id && !(b.role === 'repo' && q.role === 'repo'));
+      let t = 'skip';
+      if (opts.length && (b.role === 'repo' || Math.random() > 0.15)) {
+        // honest bots lean toward whoever the humans named most in chat this round
+        const counts = {};
+        if (b.role !== 'repo') for (const m of (r.chat || []).slice(-25)) if (!m.bot) for (const q of opts) if (m.text.toLowerCase().includes(q.name.toLowerCase())) counts[q.id] = (counts[q.id] || 0) + 1;
+        const top = Object.keys(counts).sort((x, y) => counts[y] - counts[x])[0];
+        t = top && Math.random() < 0.6 ? top : rnd(opts).id;
+      }
+      r.votes[b.id] = t;
+      checkAll(r) || broadcast(r);
+    });
+  }
 }
 
 // ---------- game flow ----------
 function startGame(r) {
   for (const p of r.players.values()) Object.assign(p, { alive: true, role: null, industry: null, rating: 3, cover: 3, selfSave: false, outReason: null, lastDelta: 0, nightDelta: 0 });
-  Object.assign(r, { round: 0, used: [], event: null, night: null, morning: null, votes: {}, result: null, winner: null, trophy: [], ready: new Set() });
+  Object.assign(r, { round: 0, used: [], event: null, night: null, morning: null, votes: {}, result: null, winner: null, trophy: [], ready: new Set(), chat: [] });
   setPhase(r, 'countdown', T.countdown, dealRoles);
 }
 
@@ -267,7 +349,7 @@ function viewFor(r, pid) {
   const me = r.players.get(pid);
   const over = r.phase === 'over';
   const players = [...r.players.values()].sort((a, b) => a.joined - b.joined).map(p => ({
-    id: p.id, name: p.name, avatar: p.avatar, alive: p.alive, connected: p.connected, outReason: p.outReason,
+    id: p.id, name: p.name, avatar: p.avatar, alive: p.alive, connected: p.connected, outReason: p.outReason, bot: !!p.bot,
     role: over || !p.alive ? p.role : null,
     industry: over ? p.industry : null,
     rating: over && p.role !== 'repo' ? p.rating : null
@@ -275,7 +357,7 @@ function viewFor(r, pid) {
   const v = { code: r.code, host: r.host, you: pid, phase: r.phase, left: r.deadline ? Math.max(0, r.deadline - Date.now()) : 0, total: r.total || 0,
     round: r.round, players, event: r.event, morning: r.morning, result: r.result, winner: r.winner, trophy: r.trophy,
     readyCount: r.ready.size, voteCount: Object.keys(r.votes).length, aliveCount: alive(r).length,
-    nightDone: r.night ? Object.keys(r.night.picks).length : 0 };
+    nightDone: r.night ? Object.keys(r.night.picks).length : 0, chat: (r.chat || []).slice(-30) };
   if (me) {
     v.me = { role: me.role, industry: me.industry, rating: me.rating, cover: me.cover, selfSave: me.selfSave, alive: me.alive,
       lastDelta: me.lastDelta, nightDelta: me.nightDelta, ready: r.ready.has(pid), voted: r.votes[pid] || null };
@@ -371,7 +453,12 @@ io.on('connection', s => {
 
   s.on('ready', () => {
     const r = room(), p = me();
-    if (r && p && p.alive && r.phase === 'discuss') { r.ready.add(pid); checkAll(r) || broadcast(r); }
+    if (r && p && p.alive && r.phase === 'discuss') {
+      r.ready.add(pid);
+      // once every human is ready, the bots stop holding things up
+      if (alive(r).every(q => q.bot || !q.connected || r.ready.has(q.id))) alive(r).forEach(q => { if (q.bot) r.ready.add(q.id); });
+      checkAll(r) || broadcast(r);
+    }
   });
 
   s.on('vote', d => {
@@ -392,7 +479,33 @@ io.on('connection', s => {
     const e = String((d && d.e) || '');
     if (!REACTS.includes(e) || Date.now() - lastReact < 2000) return;
     lastReact = Date.now();
-    for (const q of r.players.values()) if (q.connected && q.sid) io.to(q.sid).emit('react', { id: pid, e });
+    emitReact(r, pid, e);
+  });
+
+  let lastChat = 0;
+  s.on('chat', d => {
+    const r = room(), p = me();
+    if (!r || !p || !['lobby', 'discuss', 'vote', 'over'].includes(r.phase)) return;
+    if ((r.phase === 'discuss' || r.phase === 'vote') && !p.alive) return;
+    const text = String((d && d.text) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 140);
+    if (!text || Date.now() - lastChat < 800) return;
+    lastChat = Date.now();
+    pushChat(r, p, text);
+    broadcast(r);
+  });
+
+  s.on('addbot', () => {
+    const r = room();
+    if (!r || r.host !== pid || r.phase !== 'lobby' || r.players.size >= MAX) return;
+    addBot(r);
+    broadcast(r);
+  });
+  s.on('rmbot', () => {
+    const r = room();
+    if (!r || r.host !== pid || r.phase !== 'lobby') return;
+    const bots = [...r.players.values()].filter(p => p.bot);
+    if (bots.length) removePlayer(r, bots[bots.length - 1].id);
+    broadcast(r);
   });
 
   s.on('again', () => { const r = room(); if (r && r.host === pid && r.phase === 'over') toLobby(r); });
@@ -415,7 +528,7 @@ io.on('connection', s => {
 setInterval(() => {
   const now = Date.now();
   for (const r of rooms.values()) {
-    const anyone = [...r.players.values()].some(p => p.connected);
+    const anyone = [...r.players.values()].some(p => p.connected && !p.bot);
     if (!anyone && now - r.touched > 30 * 60 * 1000) {
       clearTimeout(r.timer);
       for (const pid of r.players.keys()) if (pidRoom.get(pid) === r.code) pidRoom.delete(pid);
