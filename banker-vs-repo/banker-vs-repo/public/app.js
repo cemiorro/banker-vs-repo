@@ -21,7 +21,7 @@ const ROLE = {
   banker: { name: 'BANKER', cls: 'role-banker', art: () => A.money(56),
     desc: 'You\'re on the honest side. Each night you fund one person and their risk improves by 1. You can fund yourself once per game. Keep people alive and help find the Repo.' },
   repo: { name: 'REPO', cls: 'role-repo', art: () => A.tow(56),
-    desc: 'You\'re the bad guy. You have no real rating and can\'t default, so you have to fake it. Each night you tow one honest player and their risk worsens by 1. Survive until the Repos match the honest players left.' },
+    desc: 'You\'re the bad guy. You have no real rating and can\'t default, so you have to fake it. Each night you repossess one honest player and their risk worsens by 1. Survive until the Repos match the honest players left.' },
   borrower: { name: 'BORROWER', cls: 'role-borrower', art: () => A.avatar(S.profile.avatar, 70),
     desc: 'You\'re honest. Keep your file healthy, tell the truth, and vote out the Repo before your business defaults.' }
 };
@@ -48,26 +48,34 @@ function about() {
   </div>`;
 }
 
-// ---------- sound: settings, sfx and an 8-bit bank-lobby tune ----------
-const SND = Object.assign({ music: true, musicVol: 3, sfx: true, sfxVol: 4 }, store.get('sound', {}));
+// ---------- sound: on/off settings, sfx and a soft 8-bit lobby tune ----------
+// Volume is left to the phone's own buttons; these are just comfortable fixed levels.
+const SND = Object.assign({ music: true, sfx: true }, store.get('sound', {}));
+const MUSIC_LEVEL = 0.55, SFX_LEVEL = 1.1;
 let ac = null, sfxBus = null, musicBus = null;
 function audio() {
   if (ac) return ac;
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     sfxBus = ac.createGain(); sfxBus.connect(ac.destination);
-    musicBus = ac.createGain(); musicBus.connect(ac.destination);
+    // music: gentle low-pass to round off the 8-bit edges, plus a soft lobby echo
+    musicBus = ac.createGain();
+    const soft = ac.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 2200; soft.Q.value = 0.3;
+    const echo = ac.createDelay(1), fb = ac.createGain(), wet = ac.createGain();
+    echo.delayTime.value = 0.42; fb.gain.value = 0.28; wet.gain.value = 0.22;
+    musicBus.connect(soft); soft.connect(ac.destination);
+    soft.connect(echo); echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(ac.destination);
     applySound();
   } catch (e) { ac = null; }
   return ac;
 }
 function applySound() {
   if (!ac) return;
-  sfxBus.gain.value = SND.sfx ? (SND.sfxVol / 5) * 1.6 : 0;
-  musicBus.gain.value = SND.music ? (SND.musicVol / 5) * 0.9 : 0;
+  sfxBus.gain.value = SND.sfx ? SFX_LEVEL : 0;
+  musicBus.gain.value = SND.music ? MUSIC_LEVEL : 0;
   if (SND.music) startMusic(); else stopMusic();
 }
-function saveSound() { store.set('sound', SND); applySound(); }
+function saveSound() { store.set('sound', { music: SND.music, sfx: SND.sfx }); applySound(); }
 function beep(f, d, t, when, vol) {
   if (!SND.sfx || !audio()) return;
   try {
@@ -78,59 +86,49 @@ function beep(f, d, t, when, vol) {
   } catch (e) {}
 }
 
-// Original lounge loop: I–vi–ii–V–iii–VI–ii–V in C, swung eighths, about 96 bpm.
+// Original "luxury lobby" loop in F: Fmaj7–Dm7–Gm7–C7–Am7–Dm7–Gm7–C7, about 70 bpm.
+// Soft triangle bass and rolling arpeggios, with a mellow chip melody that rests every third pass.
 const MUSIC = (() => {
-  const BPM = 96, EIGHTH = 60 / BPM / 2, SWING = 0.16;
+  const BPM = 70, EIGHTH = 60 / BPM / 2, SWING = 0.1;
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
   const CH = { maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], dom7: [0, 4, 7, 10] };
-  const BARS = [[48, 'maj7'], [45, 'm7'], [50, 'm7'], [43, 'dom7'], [52, 'm7'], [45, 'dom7'], [50, 'm7'], [43, 'dom7']];
+  const BARS = [[53, 'maj7'], [50, 'm7'], [55, 'm7'], [48, 'dom7'], [57, 'm7'], [50, 'm7'], [55, 'm7'], [48, 'dom7']];
   const MEL = [
-    '76 - 79 - 81 79 76 -', '72 - - - 74 76 - -', '77 - 76 - 74 - 72 -', '71 - 74 - 77 - 76 74',
-    '79 - 76 - 74 76 - -', '73 - 76 - 79 - 81 -', '77 - 74 - 72 - 69 -', '71 - 74 - 72 - - -'
+    '72 - - 69 - 72 76 -', '74 - - - 72 - 69 -', '70 - 74 - 77 - 74 -', '72 - - - - - - -',
+    '76 - - 72 - 76 79 -', '77 - - - 76 - 74 -', '74 - 70 - 72 - 74 -', '72 - - - - - - -'
   ].map(b => b.split(' '));
+  const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
   let timer = null, step = 0, next = 0, loops = 0;
-  function tone(type, f, at, dur, vol) {
-    const o = ac.createOscillator(), g = ac.createGain();
+  function tone(type, f, at, dur, vol, attack) {
+    const o = ac.createOscillator(), g = ac.createGain(), a = attack || 0.03;
     o.type = type; o.frequency.setValueAtTime(f, at);
-    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.01);
-    g.gain.setValueAtTime(vol, at + Math.max(0.02, dur - 0.05)); g.gain.linearRampToValueAtTime(0.0001, at + dur);
-    o.connect(g); g.connect(musicBus); o.start(at); o.stop(at + dur + 0.02);
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g); g.connect(musicBus); o.start(at); o.stop(at + dur + 0.05);
   }
-  let noise = null;
-  function hat(at, vol) {
-    if (!noise) { noise = ac.createBuffer(1, ac.sampleRate * 0.05, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
-    s.buffer = noise; f.type = 'highpass'; f.frequency.value = 7000;
-    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
-    s.connect(f); f.connect(g); g.connect(musicBus); s.start(at);
-  }
+  // chord tones voiced between F4 and E5 so the arpeggio stays smooth
+  const voice = (root, q) => CH[q].map(iv => 65 + ((root + iv - 65) % 12 + 12) % 12).sort((x, y) => x - y);
   function play(at) {
     const bar = Math.floor(step / 8) % 8, s = step % 8;
-    const [root, q] = BARS[bar], nextRoot = BARS[(bar + 1) % 8][0];
-    if (s % 2 === 0) { // walking bass on the beat
-      const walk = [root, root + 7, root + 12, nextRoot + (nextRoot > root ? -1 : 1)][s / 2];
-      tone('triangle', mf(walk - 12), at, EIGHTH * 1.8, 0.22);
-    }
-    if (s === 3 || s === 7) CH[q].forEach(iv => tone('square', mf(57 + ((root + iv - 57) % 12 + 12) % 12), at, EIGHTH * 0.7, 0.028));
+    const [root, q] = BARS[bar];
+    if (s === 0) tone('triangle', mf(root - 12), at, EIGHTH * 3.6, 0.15, 0.04);
+    if (s === 4) tone('triangle', mf(root - 5), at, EIGHTH * 3.6, 0.12, 0.04);
+    tone('triangle', mf(voice(root, q)[ARP[s]]), at, EIGHTH * 1.6, 0.035, 0.02);
     const tok = MEL[bar][s];
-    if (tok !== '-' && loops % 2 === 0 || (tok !== '-' && loops % 2 === 1 && s % 2 === 0)) {
-      if (tok !== 'r') {
-        let len = 1; while (s + len < 8 && MEL[bar][s + len] === '-') len++;
-        tone('square', mf(+tok), at, EIGHTH * len * 0.95, 0.045);
-      }
+    if (loops % 3 !== 2 && tok !== '-') {
+      let len = 1; while (s + len < 8 && MEL[bar][s + len] === '-') len++;
+      tone('square', mf(+tok), at, EIGHTH * len * 1.05, 0.022, 0.05);
     }
-    hat(at, s % 2 ? 0.02 : 0.035);
   }
   function tick() {
-    while (next < ac.currentTime + 0.15) {
-      const t = next + (step % 2 ? SWING * EIGHTH : 0);
-      play(t);
+    while (next < ac.currentTime + 0.2) {
+      play(next + (step % 2 ? SWING * EIGHTH : 0));
       step++; if (step % 64 === 0) loops++;
       next += EIGHTH;
     }
   }
   return {
-    start() { if (timer || !ac) return; next = ac.currentTime + 0.1; timer = setInterval(tick, 30); },
+    start() { if (timer || !ac) return; next = ac.currentTime + 0.1; timer = setInterval(tick, 40); },
     stop() { clearInterval(timer); timer = null; }
   };
 })();
@@ -145,14 +143,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function soundPanel() {
-  const bars = (key, on) => `<div class="vol" role="group" aria-label="${key === 'musicVol' ? 'Music' : 'Sound effects'} volume">${[1, 2, 3, 4, 5].map(i => `<button class="vb ${on && SND[key] >= i ? 'on' : ''}" style="height:${10 + i * 7}px" data-act="vol" data-k="${key}" data-v="${i}" aria-label="Volume ${i} of 5"></button>`).join('')}</div>`;
-  const row = (label, key, volKey) => `<div class="sndrow"><span class="lbl">${label}</span>
-    <button class="sw-toggle ${SND[key] ? 'on' : ''}" data-act="sndtoggle" data-k="${key}" aria-pressed="${SND[key]}">${SND[key] ? 'ON' : 'OFF'}</button>${bars(volKey, SND[key])}</div>`;
+  const row = (label, key) => `<div class="sndrow"><span class="lbl">${label}</span>
+    <button class="sw-toggle ${SND[key] ? 'on' : ''}" data-act="sndtoggle" data-k="${key}" aria-pressed="${SND[key]}">${SND[key] ? 'ON' : 'OFF'}</button></div>`;
   return `<div class="panel">
     <div class="row"><h2>SOUND</h2><button class="iconbtn" data-act="close" style="flex:none">Close</button></div>
-    ${row('MUSIC', 'music', 'musicVol')}
-    ${row('SFX', 'sfx', 'sfxVol')}
-    <p class="dim small">Music starts after your first tap. Your settings are saved on this phone.</p>
+    ${row('MUSIC', 'music')}
+    ${row('SFX', 'sfx')}
+    <p class="dim small">Use your phone's volume buttons to turn it up or down. Music starts after your first tap.</p>
   </div>`;
 }
 const SFX = {
@@ -254,7 +251,7 @@ const pname = id => { const p = S.room && S.room.players.find(x => x.id === id);
 function morningText(st) {
   const m = st.morning, out = [];
   if (m.strike) out.push('Canada Post strike. No trucks tonight.');
-  m.tows.forEach(id => out.push('The tow truck hooked ' + pname(id) + '.'));
+  m.tows.forEach(id => out.push('The moving truck cleaned out ' + pname(id) + '.'));
   m.funds.forEach(id => out.push('The armoured truck dropped cash at ' + pname(id) + '.'));
   m.defaults.forEach(d => out.push(pname(d.id) + ' defaulted.'));
   return out.join(' ') || 'A quiet night.';
@@ -465,8 +462,8 @@ function vRoom() {
       const need = me.need || 1;
       let title, sub, cls, opts;
       if (me.role === 'repo') {
-        title = need > 1 ? 'DOUBLE SHIFT: TOW TWO' : 'WHO GETS TOWED?';
-        sub = 'Their risk worsens by 1. You can\'t tow a fellow Repo.'; cls = '';
+        title = need > 1 ? 'DOUBLE SHIFT: REPOSSESS TWO' : 'WHO\'S GETTING REPOSSESSED?';
+        sub = 'Their risk worsens by 1. You can\'t repossess a fellow Repo.'; cls = '';
         opts = aliveP.filter(p => p.id !== pid && !(me.partners || []).includes(p.id)).map(p => ({ p, ok: true }));
         if (me.partnerPicks && me.partnerPicks.some(Boolean)) sub += ` Partner picked: ${me.partnerPicks.filter(Boolean).map(x => x.map(pname).map(esc).join(', ')).join('; ')}.`;
       } else if (me.role === 'banker') {
@@ -482,13 +479,13 @@ function vRoom() {
       return `${hud(st)}
         <div class="panel"><h2>${title}</h2><p class="dim small">${sub}</p>
         <div class="picks">${opts.map(({ p, ok }) => `<button class="pick ${cls} ${S.sel.includes(p.id) ? 'on' : ''}" data-act="sel" data-id="${esc(p.id)}" data-max="${want}" ${ok ? '' : 'disabled'}>${A.avatar(p.avatar, 52)}<span class="nm">${p.id === pid ? 'You' : esc(p.name)}</span></button>`).join('')}</div></div>
-        <button class="btn ${me.role === 'repo' ? 'red' : ''}" data-act="night" ${S.sel.length === want ? '' : 'disabled'}>${me.role === 'repo' ? 'Send the tow truck' : me.role === 'banker' ? 'Send the money truck' : 'Cast secret vote'}</button>`;
+        <button class="btn ${me.role === 'repo' ? 'red' : ''}" data-act="night" ${S.sel.length === want ? '' : 'disabled'}>${me.role === 'repo' ? 'Send the moving truck' : me.role === 'banker' ? 'Send the money truck' : 'Cast secret vote'}</button>`;
     }
     case 'morning': {
       const m = st.morning, find = id => P.find(p => p.id === id);
       const lanes = [];
       if (m.strike) lanes.push('<div class="panel center"><h2>CANADA POST STRIKE</h2><p class="dim">No trucks tonight.</p></div>');
-      m.tows.forEach((id, i) => { const p = find(id); if (p) lanes.push(`<div class="lane tow" style="--d:${i}"><span class="cap">The tow truck hooked ${esc(p.name)}</span>${A.tow(40)}<div class="who">${A.avatar(p.avatar, 52)}</div></div>`); });
+      m.tows.forEach((id, i) => { const p = find(id); if (p) lanes.push(`<div class="lane tow" style="--d:${i}"><span class="cap">The moving truck cleaned out ${esc(p.name)}</span>${A.tow(40)}<div class="who">${A.avatar(p.avatar, 52)}</div></div>`); });
       m.funds.forEach(id => { const p = find(id); if (p) lanes.push(`<div class="lane fund"><span class="cap">Cash dropped at ${esc(p.name)}'s</span>${A.money(40)}<i class="cash"></i><i class="cash"></i><i class="cash"></i><div class="who">${A.avatar(p.avatar, 52)}</div></div>`); });
       if (!lanes.length) lanes.push('<div class="panel center"><p class="dim">A quiet night. No cash went out.</p></div>');
       const defs = m.defaults.map(d => { const p = find(d.id); return p ? `<div class="panel def">${plCard(p, { size: 80 })}<div class="role-name">DEFAULTED</div><p>${esc(p.name)} was ${d.role === 'banker' ? '<b class="role-banker">the Banker</b>' : 'an honest borrower'}.</p></div>` : ''; }).join('');
@@ -509,7 +506,7 @@ function vRoom() {
       return `${hud(st)}<div class="panel"><h2>CALL A LOAN</h2><p class="dim small">Tap who you think is the Repo. Most votes is out. A tie means nobody's out.</p>
         <div class="picks">${aliveP.filter(p => p.id !== pid).map(p => `<button class="pick" data-act="vote" data-id="${esc(p.id)}">${A.avatar(p.avatar, 52)}<span class="nm">${esc(p.name)}</span></button>`).join('')}</div>
         <button class="btn alt skip" data-act="vote" data-id="skip">Skip vote</button>
-        <p class="dim small">Skipping keeps everyone in, but the Repo still tows tonight.</p></div>`;
+        <p class="dim small">Skipping keeps everyone in, but the Repo still repossesses tonight.</p></div>`;
     }
     case 'reveal': {
       const r = st.result;
@@ -519,7 +516,7 @@ function vRoom() {
         const p = P.find(x => x.id === r.out);
         body = `${plCard(p, { size: 90 })}<div class="role-name ${r.role === 'repo' ? 'role-repo' : 'role-borrower'}">${r.role === 'repo' ? 'THE REPO!' : 'HONEST'}</div>
           <p>${esc(p.name)}'s loan was called. They were ${r.role === 'repo' ? 'the Repo!' : r.role === 'banker' ? 'the <b class="role-banker">Banker</b>.' : 'an honest borrower.'}</p>`;
-      } else body = `<h2>${r.reason === 'tie' ? 'TIE VOTE' : r.reason === 'skip' ? 'VOTE SKIPPED' : 'NO VOTES'}</h2><p>Nobody is out. The Repo keeps towing.</p>`;
+      } else body = `<h2>${r.reason === 'tie' ? 'TIE VOTE' : r.reason === 'skip' ? 'VOTE SKIPPED' : 'NO VOTES'}</h2><p>Nobody is out. The Repo keeps repossessing.</p>`;
       return `${hud(st)}<div class="panel center win">${body}${tally ? `<div class="tally">${tally}</div>` : ''}</div>`;
     }
     case 'over': {
@@ -560,14 +557,14 @@ function rules() {
     <p>4 to 8 players. Everyone is a borrower at the same bank, and a secret Repo is hiding among you.</p>
     <h3>ROLES</h3>
     <ul><li><b class="role-banker">Banker</b> (1): each night, funds one person. Their risk improves by 1. Can fund themselves once per game.</li>
-    <li><b class="role-repo">Repo</b> (1 Repo for 4–5 players, 2 for 6–8): each night, tows one honest player. Their risk worsens by 1. The Repo has no real rating and can't default, so they fake one.</li>
+    <li><b class="role-repo">Repo</b> (1 Repo for 4–5 players, 2 for 6–8): each night, repossesses one honest player. Their risk worsens by 1. The Repo has no real rating and can't default, so they fake one.</li>
     <li><b class="role-borrower">Borrowers</b>: honest players. Tell the truth and find the Repo.</li></ul>
     <h3>RISK RATING</h3>
     <ul><li>Everyone starts at 3. 1 is rock solid, 5 is on thin ice.</li><li>Hit 6 and you default. You're out.</li><li>Only you can see your own rating. Tap "My file" any time.</li></ul>
     <h3>EACH ROUND</h3>
     <ul><li><b>Event:</b> news hits certain industries. Some get better, some get worse.</li>
-    <li><b>Night:</b> the Repo tows, the Banker funds. Everyone else votes in a secret poll on who looks shady, so every phone is busy. The poll results come out at the end.</li>
-    <li><b>Morning:</b> everyone sees who got towed and who got cash, but not who sent the trucks.</li>
+    <li><b>Night:</b> the Repo repossesses, the Banker funds. Everyone else votes in a secret poll on who looks shady, so every phone is busy. The poll results come out at the end.</li>
+    <li><b>Morning:</b> everyone sees who got repossessed and who got cash, but not who sent the trucks.</li>
     <li><b>Discuss:</b> argue it out. Quiet people look suspicious.</li>
     <li><b>Vote:</b> call someone's loan or skip. Most votes is out and their role is shown. A tie means nobody's out.</li></ul>
     <h3>WINNING</h3>
@@ -624,7 +621,6 @@ document.addEventListener('click', e => {
     case 'about': $('#modal').innerHTML = about(); $('#modal').hidden = false; return;
     case 'sound': audio(); $('#modal').innerHTML = soundPanel(); $('#modal').hidden = false; return;
     case 'sndtoggle': SND[el.dataset.k] = !SND[el.dataset.k]; saveSound(); $('#modal').innerHTML = soundPanel(); if (SND.sfx) SFX.tap(); return;
-    case 'vol': { const k = el.dataset.k; SND[k] = +el.dataset.v; SND[k === 'musicVol' ? 'music' : 'sfx'] = true; saveSound(); $('#modal').innerHTML = soundPanel(); if (k === 'sfxVol') SFX.tap(); return; }
     case 'close': $('#modal').hidden = true; return;
     case 'checkcode': {
       const v = ($('#code').value || '').replace(/\D/g, '');
