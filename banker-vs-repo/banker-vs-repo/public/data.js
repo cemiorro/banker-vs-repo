@@ -46,8 +46,8 @@
     E(24, 'good', 'Boxing Day blowout', 'Lineups out the door.', ['retail'], -1),
     E(25, 'good', 'Bank of Canada cuts rates', 'Cheaper money for builders and shops.', ['construction', 'retail'], -1),
     // Chaos
-    E(26, 'chaos', 'Canada Post strike', 'Nothing gets delivered: no tows and no rescues tonight. Everyone gets a breather.', [], 0, { noNight: true }),
-    E(27, 'chaos', 'Double shift', 'The Repo tows twice tonight.', [], 0, { repoX: 2 }),
+    E(26, 'chaos', 'Canada Post strike', 'Nothing gets delivered: no repossessions and no rescues tonight. Everyone gets a breather.', [], 0, { noNight: true }),
+    E(27, 'chaos', 'Double shift', 'The Repo repossesses twice tonight.', [], 0, { repoX: 2 }),
     E(28, 'chaos', 'Government grant', 'The Banker can fund two people tonight.', [], 0, { bankX: 2 }),
     E(29, 'chaos', 'Tariff coin toss', 'A trade war hits every industry. Each one flips a coin: better or worse by one.', [], 0, { tariff: true }),
     E(30, 'chaos', 'Market roulette', 'The wheel spins: one industry booms, another crashes.', [], 0, { roulette: true })

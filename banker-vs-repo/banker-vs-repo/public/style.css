@@ -1,6 +1,6 @@
 /* VOICE: late-night office party, retro console
    IDEA: an old Nintendo game played over a night skyline (Edmonton or Montreal)
-   PICTURE: blocky breadstick bankers, a red tow truck vs an armoured money truck
+   PICTURE: blocky breadstick bankers, an orange moving truck vs an armoured money truck
    COLOUR and TYPE: midnight indigo, Banker gold, Repo red, safe green; Press Start 2P titles, Rubik for reading
    LAYOUT: one phone column, chunky pixel panels, big tap targets */
 :root{--bg:#080a20;--panel:rgba(14,14,44,.9);--ink:#f6f3ff;--dim:#b4b0dc;--gold:#ffd23f;--red:#ff4d5e;--green:#5ee08a;--indigo:#6b6bff;--edge:#2c2c6e}
@@ -205,3 +205,9 @@ body.chat-closed .react{bottom:110px}
 .cv b{font-weight:600}.cv span{color:var(--dim);font-size:15px}
 @media (max-width:380px){.lineup,.picks{grid-template-columns:repeat(3,minmax(0,1fr))}.tops{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.lane.tow .truck{left:calc(50% - 92px)}.lane.fund .truck{right:calc(50% - 92px)}}
+/* sound panel: simple on/off switches (volume uses the phone's buttons) */
+.sndrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0}
+.sndrow .lbl{font:12px "Press Start 2P",monospace;color:var(--ink)}
+.sw-toggle{min-width:84px;min-height:44px;background:#1c1c52;border:3px solid #000;color:var(--dim);font:11px "Press Start 2P",monospace;cursor:pointer;box-shadow:0 4px 0 #000}
+.sw-toggle.on{background:var(--green);color:#081a10}
+.sw-toggle:active{transform:translateY(2px);box-shadow:0 2px 0 #000}
