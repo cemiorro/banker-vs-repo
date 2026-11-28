@@ -39,7 +39,7 @@ function about() {
     <div class="maker-head">${A.avatar({ face: 2, body: 9, bottom: 9, top: 6 }, 96)}
       <div><p class="px" style="font-size:16px;color:var(--gold)">CESAR</p><p class="dim">Built Banker vs Repo for the holiday party.</p></div></div>
     <ul class="cv">
-      <li><b>YEG Startup Community Awards</b><span>Marketing, social media &amp; sponsorship · ${ext('https://yegstartupawards.ca', 'yegstartupawards.ca')}</span></li>
+      <li><b>YEG Startup Community Awards</b><span>One of the event leads · ${ext('https://yegstartupawards.ca', 'yegstartupawards.ca')}</span></li>
       <li><b>Founder &amp; Grant Advisor, Northern Valley Partners</b><span>${ext('https://northernvalley.ca', 'northernvalley.ca')}</span></li>
       <li><b>Commercial Banker</b><span>National Bank of Canada</span></li>
       <li><b>Director, Board of Directors</b><span>DAMA Edmonton · ${ext('https://dama-edmonton.org', 'dama-edmonton.org')}</span></li>
@@ -88,6 +88,28 @@ socket.on('state', st => {
   render();
 });
 socket.on('left', () => { S.room = null; S.view = 'home'; render(); });
+
+// ---------- emoji reactions ----------
+const REACTS = ['👀', '🤨', '🤥', '😂'];
+let reactLayer = null, lastSent = 0;
+socket.on('react', ({ id, e }) => {
+  if (!S.room || !REACTS.includes(e)) return;
+  const p = S.room.players.find(x => x.id === id);
+  if (!p) return;
+  if (!reactLayer) { reactLayer = document.createElement('div'); reactLayer.className = 'reacts'; reactLayer.setAttribute('aria-live', 'polite'); document.body.appendChild(reactLayer); }
+  const el = document.createElement('div');
+  el.className = 'react';
+  el.style.left = (8 + Math.random() * 64) + '%';
+  el.innerHTML = A.avatar(p.avatar, 34) + `<span class="re">${e}</span><span class="rn">${esc(p.name)}</span>`;
+  reactLayer.appendChild(el);
+  beep(990, 0.05, 'square', 0, 0.03);
+  setTimeout(() => el.remove(), 2600);
+});
+function sendReact(e) {
+  if (Date.now() - lastSent < 2000) return;
+  lastSent = Date.now();
+  socket.emit('react', { e });
+}
 // Keep the free server awake while anyone has the game open (Render sleeps after ~15 idle minutes).
 setInterval(() => { fetch('/health', { cache: 'no-store' }).catch(() => {}); }, 4 * 60 * 1000);
 // Reconnect right away when the phone comes back to the browser.
@@ -340,8 +362,9 @@ function vRoom() {
     case 'discuss': {
       const tl = `<div class="panel"><h2>DISCUSS</h2><p>Argue it out. Who's the Repo? Who's staying suspiciously quiet?</p>
         <div class="lineup">${P.map(p => plCard(p, { size: 56 })).join('')}</div></div>`;
+      const reacts = `<div class="reactbar">${REACTS.map(e => `<button class="rbtn" data-act="react" data-e="${e}" aria-label="React ${e}">${e}</button>`).join('')}</div>`;
       const btn = me.alive ? (me.ready ? `<p class="center dim">Ready. ${st.readyCount}/${st.aliveCount} want to vote.</p>` : `<button class="btn" data-act="ready">Ready to vote (${st.readyCount}/${st.aliveCount})</button>`) : '';
-      return `${hud(st)}${tl}${btn}`;
+      return `${hud(st)}${tl}${reacts}${btn}`;
     }
     case 'vote': {
       if (!me.alive) return `${hud(st)}<div class="panel center"><h2>VOTING</h2><p class="dim">${st.voteCount}/${st.aliveCount} votes in.</p></div>`;
@@ -486,6 +509,7 @@ document.addEventListener('click', e => {
     case 'night': socket.emit('night', { targets: S.sel }); return;
     case 'ready': socket.emit('ready'); return;
     case 'vote': socket.emit('vote', { target: el.dataset.id }); return;
+    case 'react': sendReact(el.dataset.e); return;
     case 'again': socket.emit('again'); return;
   }
   render();

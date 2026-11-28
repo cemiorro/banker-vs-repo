@@ -163,6 +163,16 @@ input[type=text],input[type=tel]{width:100%;font:600 20px Rubik;background:#0606
 #modal h3{font:12px "Press Start 2P",monospace;color:var(--gold);margin:6px 0 0}
 #modal ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
 
+/* reactions */
+.reactbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.rbtn{font-size:30px;min-height:60px;background:#1c1c52;border:3px solid #000;box-shadow:0 5px 0 #000;cursor:pointer;line-height:1}
+.rbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #000}
+.reacts{position:fixed;inset:0;pointer-events:none;z-index:9;overflow:hidden}
+.react{position:absolute;bottom:90px;display:flex;align-items:center;gap:6px;background:rgba(6,6,26,.92);border:3px solid #000;padding:4px 10px 4px 6px;animation:floatup 2.6s steps(26) forwards}
+.react .re{font-size:30px;line-height:1}.react .rn{font:600 14px Rubik;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@keyframes floatup{0%{transform:translateY(0);opacity:0}8%{opacity:1}80%{opacity:1}100%{transform:translateY(-55vh);opacity:0}}
+@media (prefers-reduced-motion:reduce){.react{animation:fadeout 2.6s forwards}@keyframes fadeout{80%{opacity:1}100%{opacity:0}}}
+
 /* about */
 .about a:not(.btn){color:var(--gold)}
 .about a.btn{text-align:center;text-decoration:none;display:block;background:#0a66c2;color:#fff}
