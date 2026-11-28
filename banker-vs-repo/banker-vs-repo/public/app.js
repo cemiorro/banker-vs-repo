@@ -48,16 +48,112 @@ function about() {
   </div>`;
 }
 
-// ---------- sound (8-bit blips) ----------
-let ac = null;
-function beep(f, d, t, when, vol) {
+// ---------- sound: settings, sfx and an 8-bit bank-lobby tune ----------
+const SND = Object.assign({ music: true, musicVol: 3, sfx: true, sfxVol: 4 }, store.get('sound', {}));
+let ac = null, sfxBus = null, musicBus = null;
+function audio() {
+  if (ac) return ac;
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    sfxBus = ac.createGain(); sfxBus.connect(ac.destination);
+    musicBus = ac.createGain(); musicBus.connect(ac.destination);
+    applySound();
+  } catch (e) { ac = null; }
+  return ac;
+}
+function applySound() {
+  if (!ac) return;
+  sfxBus.gain.value = SND.sfx ? (SND.sfxVol / 5) * 1.6 : 0;
+  musicBus.gain.value = SND.music ? (SND.musicVol / 5) * 0.9 : 0;
+  if (SND.music) startMusic(); else stopMusic();
+}
+function saveSound() { store.set('sound', SND); applySound(); }
+function beep(f, d, t, when, vol) {
+  if (!SND.sfx || !audio()) return;
+  try {
     const o = ac.createOscillator(), g = ac.createGain(), s = ac.currentTime + (when || 0);
     o.type = t || 'square'; o.frequency.setValueAtTime(f, s);
     g.gain.setValueAtTime(vol || 0.06, s); g.gain.exponentialRampToValueAtTime(0.0001, s + d);
-    o.connect(g); g.connect(ac.destination); o.start(s); o.stop(s + d + 0.02);
+    o.connect(g); g.connect(sfxBus); o.start(s); o.stop(s + d + 0.02);
   } catch (e) {}
+}
+
+// Original lounge loop: I–vi–ii–V–iii–VI–ii–V in C, swung eighths, about 96 bpm.
+const MUSIC = (() => {
+  const BPM = 96, EIGHTH = 60 / BPM / 2, SWING = 0.16;
+  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  const CH = { maj7: [0, 4, 7, 11], m7: [0, 3, 7, 10], dom7: [0, 4, 7, 10] };
+  const BARS = [[48, 'maj7'], [45, 'm7'], [50, 'm7'], [43, 'dom7'], [52, 'm7'], [45, 'dom7'], [50, 'm7'], [43, 'dom7']];
+  const MEL = [
+    '76 - 79 - 81 79 76 -', '72 - - - 74 76 - -', '77 - 76 - 74 - 72 -', '71 - 74 - 77 - 76 74',
+    '79 - 76 - 74 76 - -', '73 - 76 - 79 - 81 -', '77 - 74 - 72 - 69 -', '71 - 74 - 72 - - -'
+  ].map(b => b.split(' '));
+  let timer = null, step = 0, next = 0, loops = 0;
+  function tone(type, f, at, dur, vol) {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, at);
+    g.gain.setValueAtTime(0.0001, at); g.gain.linearRampToValueAtTime(vol, at + 0.01);
+    g.gain.setValueAtTime(vol, at + Math.max(0.02, dur - 0.05)); g.gain.linearRampToValueAtTime(0.0001, at + dur);
+    o.connect(g); g.connect(musicBus); o.start(at); o.stop(at + dur + 0.02);
+  }
+  let noise = null;
+  function hat(at, vol) {
+    if (!noise) { noise = ac.createBuffer(1, ac.sampleRate * 0.05, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const s = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+    s.buffer = noise; f.type = 'highpass'; f.frequency.value = 7000;
+    g.gain.setValueAtTime(vol, at); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
+    s.connect(f); f.connect(g); g.connect(musicBus); s.start(at);
+  }
+  function play(at) {
+    const bar = Math.floor(step / 8) % 8, s = step % 8;
+    const [root, q] = BARS[bar], nextRoot = BARS[(bar + 1) % 8][0];
+    if (s % 2 === 0) { // walking bass on the beat
+      const walk = [root, root + 7, root + 12, nextRoot + (nextRoot > root ? -1 : 1)][s / 2];
+      tone('triangle', mf(walk - 12), at, EIGHTH * 1.8, 0.22);
+    }
+    if (s === 3 || s === 7) CH[q].forEach(iv => tone('square', mf(57 + ((root + iv - 57) % 12 + 12) % 12), at, EIGHTH * 0.7, 0.028));
+    const tok = MEL[bar][s];
+    if (tok !== '-' && loops % 2 === 0 || (tok !== '-' && loops % 2 === 1 && s % 2 === 0)) {
+      if (tok !== 'r') {
+        let len = 1; while (s + len < 8 && MEL[bar][s + len] === '-') len++;
+        tone('square', mf(+tok), at, EIGHTH * len * 0.95, 0.045);
+      }
+    }
+    hat(at, s % 2 ? 0.02 : 0.035);
+  }
+  function tick() {
+    while (next < ac.currentTime + 0.15) {
+      const t = next + (step % 2 ? SWING * EIGHTH : 0);
+      play(t);
+      step++; if (step % 64 === 0) loops++;
+      next += EIGHTH;
+    }
+  }
+  return {
+    start() { if (timer || !ac) return; next = ac.currentTime + 0.1; timer = setInterval(tick, 30); },
+    stop() { clearInterval(timer); timer = null; }
+  };
+})();
+function startMusic() { if (ac && SND.music && ac.state === 'running') MUSIC.start(); }
+function stopMusic() { MUSIC.stop(); }
+// Browsers only allow sound after a tap, so start on the first one.
+document.addEventListener('pointerdown', () => { if (audio()) ac.resume().then(() => { applySound(); }).catch(() => {}); }, { capture: true });
+document.addEventListener('visibilitychange', () => {
+  if (!ac) return;
+  if (document.hidden) { stopMusic(); ac.suspend().catch(() => {}); }
+  else ac.resume().then(applySound).catch(() => {});
+});
+
+function soundPanel() {
+  const bars = (key, on) => `<div class="vol" role="group" aria-label="${key === 'musicVol' ? 'Music' : 'Sound effects'} volume">${[1, 2, 3, 4, 5].map(i => `<button class="vb ${on && SND[key] >= i ? 'on' : ''}" style="height:${10 + i * 7}px" data-act="vol" data-k="${key}" data-v="${i}" aria-label="Volume ${i} of 5"></button>`).join('')}</div>`;
+  const row = (label, key, volKey) => `<div class="sndrow"><span class="lbl">${label}</span>
+    <button class="sw-toggle ${SND[key] ? 'on' : ''}" data-act="sndtoggle" data-k="${key}" aria-pressed="${SND[key]}">${SND[key] ? 'ON' : 'OFF'}</button>${bars(volKey, SND[key])}</div>`;
+  return `<div class="panel">
+    <div class="row"><h2>SOUND</h2><button class="iconbtn" data-act="close" style="flex:none">Close</button></div>
+    ${row('MUSIC', 'music', 'musicVol')}
+    ${row('SFX', 'sfx', 'sfxVol')}
+    <p class="dim small">Music starts after your first tap. Your settings are saved on this phone.</p>
+  </div>`;
 }
 const SFX = {
   tap: () => beep(660, 0.06),
@@ -232,9 +328,9 @@ function vHome() {
   return `<section class="home">
     <div class="logo"><span class="l1">BANKER</span><span class="vs">VS</span><span class="l2">REPO</span></div>
     <div class="trucks">${A.money(44)}${A.tow(44)}</div>
-    <p class="dim">A bluffing game for 4 to 8 bankers. Find the Repo before your business defaults.</p>
+    <p class="dim">A bluffing game for 4 to 8 bankers. Find the Repossessor before your business defaults.</p>
     <button class="btn big" data-act="play">Play</button>
-    <div class="row"><button class="iconbtn" data-act="rules">? How to play</button><button class="iconbtn" data-act="about">About</button></div>
+    <div class="row"><button class="iconbtn" data-act="rules">? Rules</button><button class="iconbtn" data-act="sound">♪ Sound</button><button class="iconbtn" data-act="about">About</button></div>
     <div class="panel share"><img src="${qr(shareURL())}" alt="QR code that opens this game"><div><b>Pass it on</b><p class="dim small">Scan to open the game on another phone.</p></div></div>
   </section>`;
 }
@@ -262,13 +358,13 @@ function vAvatar() {
   const a = S.profile.avatar;
   const sw = (key, list) => `<div class="swatches">${list.map((c, i) => `<button class="sw ${a[key] === i ? 'on' : ''}" style="background:${c}" data-act="sw" data-k="${key}" data-i="${i}" aria-label="Colour ${i + 1}"></button>`).join('')}</div>`;
   return `<section style="display:flex;flex-direction:column;gap:14px">
-    <h2>Make your banker</h2>
+    <h2>Make your character</h2>
     <div class="panel">
       <div class="maker">
         <div class="stage">${A.avatar(a, 150)}</div>
         <div style="display:flex;flex-direction:column;gap:10px">
           <label class="lbl" for="name">YOUR NAME</label>
-          <input id="name" type="text" maxlength="14" autocomplete="off" value="${esc(S.profile.name)}" placeholder="e.g. Cesar">
+          <input id="name" type="text" maxlength="14" autocomplete="off" value="${esc(S.profile.name)}" placeholder="e.g. Default Willy">
           <button class="iconbtn" data-act="random">Shuffle look</button>
         </div>
       </div>
@@ -292,11 +388,12 @@ function hud(st) {
       <span class="rnd">ROUND ${st.round || 1}</span>
       <span class="tm" data-timer>${st.left ? fmt(st.left) : ''}</span>
       ${me.role ? `<button class="iconbtn" data-act="peek">${S.peek ? 'Hide file' : 'My file'}</button>` : ''}
+      <button class="iconbtn" data-act="sound" aria-label="Sound settings">♪</button>
       <button class="iconbtn" data-act="rules" aria-label="How to play">?</button>
     </header>
     ${st.left ? '<div class="bar"><i data-bar></i></div>' : ''}
     ${S.peek && me.role ? myFile(me) : ''}
-    ${me.role && !me.alive && st.phase !== 'over' ? '<div class="out-banner">You\'re out. Watch the drama, or go recruit another table.</div>' : ''}`;
+    ${me.role && !me.alive && st.phase !== 'over' ? '<div class="out-banner">You\'re out. Watch the drama, or go recruit another table.<button class="btn alt" data-act="leave" style="margin-top:10px">Leave room</button></div>' : ''}`;
 }
 
 function vRoom() {
@@ -320,7 +417,7 @@ function vRoom() {
         ${host || !(P.find(p => p.id === st.host) || {}).connected ? `<button class="btn green" data-act="start" ${can ? '' : 'disabled'}>${can ? 'Start game' : 'Waiting for players'}</button>
           <label class="toggle"><input type="checkbox" data-act="narr" ${S.narrator ? 'checked' : ''}> Read events out loud from this phone</label>`
           : '<p class="center dim">Waiting for the host to start…</p>'}
-        <button class="link" data-act="leave">Leave room</button>
+        <div class="row"><button class="link" data-act="sound">Sound settings</button><button class="link" data-act="leave">Leave room</button></div>
       </section>`;
     }
     case 'countdown':
@@ -377,15 +474,15 @@ function vRoom() {
         sub = 'Their risk improves by 1. You can fund yourself once per game.'; cls = 'fund';
         opts = aliveP.map(p => ({ p, ok: p.id !== pid || !me.selfSave }));
       } else {
-        title = 'WHO LOOKS SHADY?';
-        sub = 'A private note just for you. It keeps every phone busy so nobody can tell who\'s acting.'; cls = 'note';
+        title = 'SECRET POLL: WHO LOOKS SHADY?';
+        sub = 'Nobody sees your pick tonight. The results are revealed at the end of the game.'; cls = 'note';
         opts = aliveP.filter(p => p.id !== pid).map(p => ({ p, ok: true }));
       }
       const avail = opts.filter(o => o.ok).length, want = Math.min(need, avail);
       return `${hud(st)}
         <div class="panel"><h2>${title}</h2><p class="dim small">${sub}</p>
         <div class="picks">${opts.map(({ p, ok }) => `<button class="pick ${cls} ${S.sel.includes(p.id) ? 'on' : ''}" data-act="sel" data-id="${esc(p.id)}" data-max="${want}" ${ok ? '' : 'disabled'}>${A.avatar(p.avatar, 52)}<span class="nm">${p.id === pid ? 'You' : esc(p.name)}</span></button>`).join('')}</div></div>
-        <button class="btn ${me.role === 'repo' ? 'red' : ''}" data-act="night" ${S.sel.length === want ? '' : 'disabled'}>${me.role === 'repo' ? 'Send the tow truck' : me.role === 'banker' ? 'Send the money truck' : 'Save note'}</button>`;
+        <button class="btn ${me.role === 'repo' ? 'red' : ''}" data-act="night" ${S.sel.length === want ? '' : 'disabled'}>${me.role === 'repo' ? 'Send the tow truck' : me.role === 'banker' ? 'Send the money truck' : 'Cast secret vote'}</button>`;
     }
     case 'morning': {
       const m = st.morning, find = id => P.find(p => p.id === id);
@@ -437,6 +534,7 @@ function vRoom() {
           <p>${bank ? 'Every Repo got caught.' : 'The Repo made it to the end.'}</p>
           ${winners ? `<p class="trophy">★ Banker of the Year: ${winners}</p>` : ''}</div>
         <div class="results">${rows}</div>
+        ${pollHTML(st)}
         ${host ? '<button class="btn green" data-act="again">Play again</button>' : '<p class="center dim">Waiting for the host to start another round…</p>'}
         <button class="link" data-act="leave">Leave room</button>`;
     }
@@ -444,6 +542,18 @@ function vRoom() {
   return '';
 }
 
+function pollHTML(st) {
+  if (!st.polls || !st.polls.length) return '';
+  const rows = st.polls.map(pl => {
+    const max = Math.max(...Object.values(pl.counts));
+    const top = Object.keys(pl.counts).filter(id => pl.counts[id] === max);
+    const ps = top.map(id => st.players.find(p => p.id === id)).filter(Boolean);
+    const hit = ps.some(p => p.role === 'repo');
+    return `<div class="res"><span class="rt">R${pl.round}</span><div><b>${ps.map(p => esc(p.name)).join(' & ')}</b> <span class="small dim">· ${max} vote${max > 1 ? 's' : ''}</span></div>
+      <span class="small ${hit ? 'role-repo' : 'dim'}">${hit ? 'Was the Repo!' : 'Honest'}</span></div>`;
+  }).join('');
+  return `<div class="panel"><h2>SECRET POLL</h2><p class="dim small">Who the borrowers thought looked shady each night.</p><div class="results">${rows}</div></div>`;
+}
 function rules() {
   return `<div class="panel">
     <div class="row"><h2>HOW TO PLAY</h2><button class="iconbtn" data-act="close" style="flex:none">Close</button></div>
@@ -456,7 +566,7 @@ function rules() {
     <ul><li>Everyone starts at 3. 1 is rock solid, 5 is on thin ice.</li><li>Hit 6 and you default. You're out.</li><li>Only you can see your own rating. Tap "My file" any time.</li></ul>
     <h3>EACH ROUND</h3>
     <ul><li><b>Event:</b> news hits certain industries. Some get better, some get worse.</li>
-    <li><b>Night:</b> the Repo tows, the Banker funds. Everyone else makes a private note, so every phone is busy.</li>
+    <li><b>Night:</b> the Repo tows, the Banker funds. Everyone else votes in a secret poll on who looks shady, so every phone is busy. The poll results come out at the end.</li>
     <li><b>Morning:</b> everyone sees who got towed and who got cash, but not who sent the trucks.</li>
     <li><b>Discuss:</b> argue it out. Quiet people look suspicious.</li>
     <li><b>Vote:</b> call someone's loan or skip. Most votes is out and their role is shown. A tie means nobody's out.</li></ul>
@@ -512,6 +622,9 @@ document.addEventListener('click', e => {
     case 'joinv': startFlow('join'); return;
     case 'rules': $('#modal').innerHTML = rules(); $('#modal').hidden = false; return;
     case 'about': $('#modal').innerHTML = about(); $('#modal').hidden = false; return;
+    case 'sound': audio(); $('#modal').innerHTML = soundPanel(); $('#modal').hidden = false; return;
+    case 'sndtoggle': SND[el.dataset.k] = !SND[el.dataset.k]; saveSound(); $('#modal').innerHTML = soundPanel(); if (SND.sfx) SFX.tap(); return;
+    case 'vol': { const k = el.dataset.k; SND[k] = +el.dataset.v; SND[k === 'musicVol' ? 'music' : 'sfx'] = true; saveSound(); $('#modal').innerHTML = soundPanel(); if (k === 'sfxVol') SFX.tap(); return; }
     case 'close': $('#modal').hidden = true; return;
     case 'checkcode': {
       const v = ($('#code').value || '').replace(/\D/g, '');
