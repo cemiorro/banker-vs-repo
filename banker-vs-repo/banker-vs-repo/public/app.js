@@ -88,6 +88,10 @@ socket.on('state', st => {
   render();
 });
 socket.on('left', () => { S.room = null; S.view = 'home'; render(); });
+// Keep the free server awake while anyone has the game open (Render sleeps after ~15 idle minutes).
+setInterval(() => { fetch('/health', { cache: 'no-store' }).catch(() => {}); }, 4 * 60 * 1000);
+// Reconnect right away when the phone comes back to the browser.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !socket.connected) socket.connect(); });
 
 const pname = id => { const p = S.room && S.room.players.find(x => x.id === id); return p ? p.name : 'Someone'; };
 function morningText(st) {
@@ -251,7 +255,7 @@ function vRoom() {
         </div>
         <div class="panel"><div class="lineup">${P.map(p => plCard(p, { tag: p.id === st.host ? '<span class="tag">HOST</span>' : '' })).join('')}</div>
         <p class="dim small center">${n}/8 players · need at least 4</p></div>
-        ${host ? `<button class="btn green" data-act="start" ${can ? '' : 'disabled'}>${can ? 'Start game' : 'Waiting for players'}</button>
+        ${host || !(P.find(p => p.id === st.host) || {}).connected ? `<button class="btn green" data-act="start" ${can ? '' : 'disabled'}>${can ? 'Start game' : 'Waiting for players'}</button>
           <label class="toggle"><input type="checkbox" data-act="narr" ${S.narrator ? 'checked' : ''}> Read events out loud from this phone</label>`
           : '<p class="center dim">Waiting for the host to start…</p>'}
         <button class="link" data-act="leave">Leave room</button>
