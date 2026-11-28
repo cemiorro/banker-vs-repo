@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Banker vs Repo</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Wake-up screen for GitHub Pages. It never sleeps, so it shows instantly
+   while it wakes the game server on Render, then sends players in. */
+body{margin:0;min-height:100dvh;background:linear-gradient(#05061a,#11113a 55%,#1d1650);color:#f6f3ff;font:17px/1.5 Rubik,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;box-sizing:border-box}
+.box{max-width:420px;display:flex;flex-direction:column;gap:22px;align-items:center}
+h1{font:28px/1.4 "Press Start 2P",monospace;margin:0;color:#ffd23f;text-shadow:0 4px 0 #8a5a00,0 8px 0 #000}
+h1 span{color:#ff4d5e;text-shadow:0 4px 0 #7a0f1c,0 8px 0 #000}
+.vault{width:120px;height:120px;background:#2c2c6e;border:6px solid #000;box-shadow:inset 0 0 0 6px #6b6bff,0 8px 0 #000;position:relative}
+.vault::before{content:"";position:absolute;inset:34px;border:6px solid #ffd23f;border-radius:50%}
+.vault::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:44px;margin:-22px 0 0 -3px;background:#ffd23f;animation:spin 1.6s steps(8) infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.msg{font:12px/1.8 "Press Start 2P",monospace;color:#ffd23f}
+.dim{color:#b4b0dc}
+a{color:#ffd23f}
+@media(prefers-reduced-motion:reduce){.vault::after{animation:none}}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>BANKER<br>VS<br><span>REPO</span></h1>
+  <div class="vault" aria-hidden="true"></div>
+  <p class="msg" id="msg">OPENING THE VAULT…</p>
+  <p class="dim" id="sub">Waking up the game server. This can take up to a minute the first time.</p>
+</div>
+<script>
+{
+  // ▼▼▼ Paste your Render address here (no slash at the end) ▼▼▼
+  const GAME_URL = 'https://banker-vs-repo.onrender.com';
+  // ▲▲▲
+
+  const msgs = ['OPENING THE VAULT…', 'COUNTING THE CASH…', 'FUELLING THE TRUCKS…', 'CALLING CREDIT COMMITTEE…'];
+  let i = 0;
+  const rot = setInterval(() => { i = (i + 1) % msgs.length; document.getElementById('msg').textContent = msgs[i]; }, 3500);
+  const go = () => { clearInterval(rot); document.getElementById('msg').textContent = 'VAULT OPEN!'; location.replace(GAME_URL + location.search); };
+  const started = Date.now();
+  async function ping() {
+    try {
+      const r = await fetch(GAME_URL + '/health', { cache: 'no-store' });
+      if (r.ok) return go();
+    } catch (e) {}
+    if (Date.now() - started > 120000) {
+      document.getElementById('sub').innerHTML = 'Still waking up. <a href="' + GAME_URL + location.search + '">Tap here to go straight in.</a>';
+    }
+    setTimeout(ping, 3000);
+  }
+  ping();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+/* VOICE: late-night office party, retro console
+   IDEA: an old Nintendo game played over a night skyline (Edmonton or Montreal)
+   PICTURE: blocky breadstick bankers, a red tow truck vs an armoured money truck
+   COLOUR and TYPE: midnight indigo, Banker gold, Repo red, safe green; Press Start 2P titles, Rubik for reading
+   LAYOUT: one phone column, chunky pixel panels, big tap targets */
+:root{--bg:#080a20;--panel:rgba(14,14,44,.9);--ink:#f6f3ff;--dim:#b4b0dc;--gold:#ffd23f;--red:#ff4d5e;--green:#5ee08a;--indigo:#6b6bff;--edge:#2c2c6e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;min-height:100%}
+body{background:linear-gradient(#05061a 0%,#11113a 55%,#1d1650 100%) fixed;color:var(--ink);font:17px/1.45 Rubik,system-ui,sans-serif;overflow-x:hidden}
+#city{position:fixed;left:0;right:0;bottom:0;height:62vh;pointer-events:none;z-index:0}
+#city svg{width:100%;height:100%;overflow:visible;display:block}
+#city .w{fill:#151838}#city .w.on{fill:#ffd77a}
+#city .star{fill:#fff;animation:tw 4s steps(2) infinite}
+#city .lamp{fill:#ffd77a}
+#city .beam{animation:beam 3s steps(6) infinite;transform-origin:160px 88px}
+@keyframes tw{50%{opacity:.25}}
+@keyframes beam{to{transform:rotate(360deg)}}
+main{position:relative;z-index:1;max-width:520px;margin:0 auto;min-height:100dvh;padding:max(14px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
+.loading{margin:auto;font:12px "Press Start 2P",monospace;color:var(--gold)}
+h1,h2,.px{font-family:"Press Start 2P",monospace;font-weight:400;line-height:1.3;margin:0}
+h2{font-size:15px;color:var(--gold)}
+p{margin:0}
+.dim{color:var(--dim)}
+.small{font-size:14px}
+.center{text-align:center}
+.panel{background:var(--panel);border:3px solid #000;box-shadow:inset 0 0 0 3px var(--edge),0 6px 0 #000;padding:16px;display:flex;flex-direction:column;gap:12px}
+
+/* buttons */
+.btn{font:13px/1.2 "Press Start 2P",monospace;color:#1a1030;background:var(--gold);border:3px solid #000;box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),inset 4px 4px 0 rgba(255,255,255,.35),0 6px 0 #000;min-height:52px;padding:14px 16px;cursor:pointer;width:100%;text-transform:uppercase}
+.btn:active{transform:translateY(4px);box-shadow:inset -4px -4px 0 rgba(0,0,0,.25),inset 4px 4px 0 rgba(255,255,255,.35),0 2px 0 #000}
+.btn:disabled{filter:grayscale(1) brightness(.6);cursor:not-allowed}
+.btn.alt{background:#3b3b9a;color:var(--ink)}
+.btn.red{background:var(--red);color:#fff}
+.btn.green{background:var(--green)}
+.btn.big{font-size:22px;min-height:76px}
+.btn:focus-visible,.pick:focus-visible,.sw:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.link{background:none;border:0;color:var(--dim);font:15px Rubik;text-decoration:underline;min-height:44px;cursor:pointer}
+.iconbtn{background:#1c1c52;border:3px solid #000;color:var(--ink);font:11px "Press Start 2P",monospace;min-height:44px;padding:0 12px;cursor:pointer;box-shadow:0 4px 0 #000}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+
+/* home */
+.home{margin:auto 0;display:flex;flex-direction:column;gap:18px;align-items:stretch;text-align:center}
+.logo{display:flex;flex-direction:column;align-items:center;gap:8px;font-family:"Press Start 2P",monospace}
+.logo .l1{font-size:clamp(30px,10vw,44px);color:var(--gold);text-shadow:0 4px 0 #8a5a00,0 8px 0 #000}
+.logo .l2{font-size:clamp(30px,10vw,44px);color:var(--red);text-shadow:0 4px 0 #7a0f1c,0 8px 0 #000}
+.logo .vs{font-size:14px;color:var(--ink);background:#000;padding:6px 8px}
+.trucks{display:flex;justify-content:center;gap:18px}
+.trucks .truck:first-child{animation:bob 1s steps(2) infinite}.trucks .truck:last-child{animation:bob 1s steps(2) .5s infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.share{flex-direction:row;align-items:center;text-align:left}
+.share img{width:96px;height:96px;background:#fff;image-rendering:pixelated;flex:none;border:3px solid #000}
+
+/* forms */
+label.lbl,.lbl{font:10px "Press Start 2P",monospace;color:var(--dim);letter-spacing:0}
+input[type=text],input[type=tel]{width:100%;font:600 20px Rubik;background:#06061a;color:var(--ink);border:3px solid #000;box-shadow:inset 0 0 0 3px var(--edge);padding:12px 14px;min-height:52px;border-radius:0}
+.codein{font:28px "Press Start 2P",monospace!important;text-align:center;letter-spacing:10px}
+.err{color:var(--red);font-weight:600}
+
+/* avatar maker */
+.maker{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:center}
+.stage{background:#06061a;border:3px solid #000;box-shadow:inset 0 0 0 3px var(--edge);padding:10px 14px;display:flex;justify-content:center}
+.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:36px;height:36px;border:3px solid #000;cursor:pointer;padding:0;box-shadow:0 3px 0 #000}
+.sw.on{outline:3px solid #fff;outline-offset:2px}
+.tops{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.top{background:#06061a;border:3px solid #000;cursor:pointer;padding:6px 0 4px;display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--dim);font:11px/1.1 Rubik;min-height:44px}
+.top.on{background:#2b2b7a;color:var(--ink);outline:3px solid var(--gold)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{font:11px "Press Start 2P",monospace;min-height:48px;border:3px solid #000;background:#1c1c52;color:var(--ink);cursor:pointer}
+.seg button.on{background:var(--gold);color:#1a1030}
+
+/* lobby */
+.codebox{align-items:center;text-align:center}
+.code{font:40px "Press Start 2P",monospace;color:var(--gold);letter-spacing:6px;text-shadow:0 4px 0 #000}
+.codebox img{width:150px;height:150px;background:#fff;border:3px solid #000}
+.lineup{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pl{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;font:600 14px/1.2 Rubik;position:relative}
+.pl .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl.off{opacity:.45}
+.pl .tag{font:8px "Press Start 2P",monospace;color:var(--gold)}
+.stamp{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);font:9px "Press Start 2P",monospace;background:var(--red);color:#fff;padding:4px 5px;border:2px solid #000;white-space:nowrap}
+.pl.out .av{filter:grayscale(1) brightness(.55)}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.toggle input{width:26px;height:26px;accent-color:var(--gold)}
+
+/* countdown */
+.count{margin:auto;font:120px "Press Start 2P",monospace;color:var(--gold);text-shadow:0 8px 0 #000;animation:pop .5s steps(3)}
+@keyframes pop{from{transform:scale(1.6)}}
+
+/* HUD */
+.hud{display:flex;align-items:center;gap:8px}
+.hud .rnd{font:10px "Press Start 2P",monospace;color:var(--dim)}
+.hud .tm{font:14px "Press Start 2P",monospace;color:var(--gold);margin-left:auto;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:#000;border:2px solid #000}
+.bar i{display:block;height:100%;background:var(--gold);width:100%}
+.file{border-color:#000}
+.meter{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.meter span{height:22px;border:2px solid #000;background:#1a1a40;display:flex;align-items:center;justify-content:center;font:9px "Press Start 2P",monospace;color:#000}
+.meter span.on{color:#000}
+.out-banner{background:#3a0d16;border:3px solid #000;padding:10px 12px;font-weight:600;text-align:center}
+
+/* role card */
+.card{min-height:320px;align-items:center;justify-content:center;text-align:center;cursor:pointer}
+.card.hidden .px{font-size:14px;line-height:1.8}
+.role-name{font:22px "Press Start 2P",monospace}
+.role-banker{color:var(--gold)}.role-repo{color:var(--red)}.role-borrower{color:var(--green)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;text-align:left;width:100%}
+.facts b{color:var(--dim);font-weight:600}
+
+/* event card */
+.ev{gap:10px}
+.badge{align-self:flex-start;font:10px "Press Start 2P",monospace;padding:6px 8px;border:2px solid #000;color:#000}
+.badge.bad{background:var(--red);color:#fff}.badge.good{background:var(--green)}.badge.chaos{background:#c08bff}
+.ev h1{font-size:18px;color:var(--ink)}
+.hits{display:flex;flex-wrap:wrap;gap:6px}
+.hit{font:600 13px Rubik;padding:4px 8px;border:2px solid #000;background:#20204e}
+.hit.up{background:#4a1520}.hit.dn{background:#163d27}
+.mine{background:#06061a;border:3px dashed var(--edge);padding:12px;font-weight:600}
+
+/* pick lists */
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.pick{background:#06061a;border:3px solid #000;padding:8px 2px 6px;cursor:pointer;color:var(--ink);font:600 13px/1.2 Rubik;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;box-shadow:0 4px 0 #000}
+.pick .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.pick.on{background:#5a1420;outline:3px solid var(--red)}
+.pick.fund.on{background:#4a3a00;outline-color:var(--gold)}
+.pick.note.on{background:#1f2d6e;outline-color:var(--indigo)}
+.pick:disabled{opacity:.35;cursor:not-allowed}
+
+/* morning */
+.lane{position:relative;height:84px;background:#06061a;border:3px solid #000;overflow:hidden;display:flex;align-items:flex-end;padding:0 10px 6px}
+.lane .who{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.lane .truck{position:absolute;bottom:6px}
+.lane.tow .truck{left:-80px;animation:towin 1.4s steps(10) forwards}
+.lane.fund .truck{right:-80px;animation:fundin 1.4s steps(10) forwards}
+.lane .cap{position:absolute;top:6px;left:10px;right:10px;font:600 13px Rubik;color:var(--dim)}
+@keyframes towin{to{left:calc(50% - 92px)}}
+@keyframes fundin{to{right:calc(50% - 92px)}}
+.lane.fund .cash{position:absolute;top:28px;left:50%;width:6px;height:6px;background:var(--gold);border:1px solid #000;opacity:0;animation:cash 1.2s steps(6) 1.4s infinite}
+.lane.fund .cash:nth-of-type(2){left:44%;animation-delay:1.7s}.lane.fund .cash:nth-of-type(3){left:56%;animation-delay:2s}
+@keyframes cash{0%{opacity:1;transform:translateY(0)}100%{opacity:0;transform:translateY(30px)}}
+.lane.tow .who{animation:shake .3s steps(2) 1.4s 3}
+@keyframes shake{50%{transform:translateX(calc(-50% + 3px))}}
+.def{align-items:center;text-align:center;background:#2a0710}
+.def .role-name{font-size:14px}
+
+/* vote */
+.skip{margin-top:4px}
+.tally{display:flex;flex-wrap:wrap;gap:6px}
+
+/* over */
+.win{text-align:center;align-items:center}
+.win h1{font-size:22px}
+.results{display:flex;flex-direction:column;gap:8px}
+.res{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:#06061a;border:3px solid #000;padding:6px 10px}
+.res .rt{font:12px "Press Start 2P",monospace;white-space:nowrap}
+.trophy{color:var(--gold);font:9px "Press Start 2P",monospace}
+
+/* modal */
+#modal{position:fixed;inset:0;z-index:10;background:rgba(3,3,15,.85);display:flex;align-items:flex-start;justify-content:center;padding:max(14px,env(safe-area-inset-top)) 14px 14px;overflow:auto}
+#modal[hidden]{display:none}
+#modal .panel{max-width:520px;width:100%;margin-bottom:20px}
+#modal h3{font:12px "Press Start 2P",monospace;color:var(--gold);margin:6px 0 0}
+#modal ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+
+/* about */
+.about a:not(.btn){color:var(--gold)}
+.about a.btn{text-align:center;text-decoration:none;display:block;background:#0a66c2;color:#fff}
+.maker-head{display:flex;gap:14px;align-items:center}
+.maker-head .av{flex:none;background:#06061a;border:3px solid #000;padding:6px 10px;box-sizing:content-box}
+.cv{list-style:none;margin:0;padding:0!important;display:flex;flex-direction:column;gap:10px}
+.cv li{display:flex;flex-direction:column;gap:2px;background:#06061a;border:3px solid #000;padding:10px 12px}
+.cv b{font-weight:600}.cv span{color:var(--dim);font-size:15px}
+@media (max-width:380px){.lineup,.picks{grid-template-columns:repeat(3,minmax(0,1fr))}.tops{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.lane.tow .truck{left:calc(50% - 92px)}.lane.fund .truck{right:calc(50% - 92px)}}
