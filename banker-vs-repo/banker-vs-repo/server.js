@@ -355,7 +355,11 @@ io.on('connection', s => {
 
   s.on('start', () => {
     const r = room();
-    if (r && r.host === pid && r.phase === 'lobby' && r.players.size >= MIN && r.players.size <= MAX) startGame(r);
+    if (!r || r.phase !== 'lobby') return;
+    const host = r.players.get(r.host);
+    if (r.host !== pid && host && host.connected) return;
+    if (r.host !== pid) r.host = pid; // host is away: whoever presses Start takes over
+    if (r.players.size >= MIN && r.players.size <= MAX) startGame(r);
   });
 
   s.on('ack', () => {
@@ -387,8 +391,10 @@ io.on('connection', s => {
     const r = room(), p = me();
     if (!r || !p || p.sid !== s.id) return;
     p.connected = false;
-    if (r.host === pid) passHost(r);
-    if (r.phase === 'lobby') setTimeout(() => { if (!p.connected && r.phase === 'lobby' && r.players.get(pid) === p) { removePlayer(r, pid); if (rooms.has(r.code)) broadcast(r); } }, 20000);
+    if (r.host === pid && r.phase !== 'lobby') passHost(r);
+    // Phones drop the connection when you switch apps (e.g. to text the code).
+    // Keep them in the lobby for 10 minutes so they can come back.
+    if (r.phase === 'lobby') setTimeout(() => { if (!p.connected && r.phase === 'lobby' && r.players.get(pid) === p) { removePlayer(r, pid); if (rooms.has(r.code)) broadcast(r); } }, 10 * 60 * 1000);
     checkAll(r) || broadcast(r);
   });
 });
