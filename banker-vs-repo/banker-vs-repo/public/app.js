@@ -21,7 +21,7 @@ const ROLE = {
   banker: { name: 'BANKER', cls: 'role-banker', art: () => A.money(56),
     desc: 'You\'re on the honest side. Each night you fund one person and their risk improves by 1. You can fund yourself once per game. Keep people alive and help find the Repo.' },
   repo: { name: 'REPO', cls: 'role-repo', art: () => A.tow(56),
-    desc: 'You\'re the bad guy. You have no real rating and can\'t default, so you have to fake it. Each night you repossess one honest player and their risk worsens by 1. Survive until the Repos match the honest players left.' },
+    desc: 'You\'re the bad guy. You have no real rating and can\'t default, so you have to fake it. Each night you repossess one honest player and their risk worsens by 1. Once per game you can repossess yourself instead, as an alibi. Survive until the Repos match the honest players left.' },
   borrower: { name: 'BORROWER', cls: 'role-borrower', art: () => A.avatar(S.profile.avatar, 70),
     desc: 'You\'re honest. Keep your file healthy, tell the truth, and vote out the Repo before your business defaults.' }
 };
@@ -37,12 +37,12 @@ function about() {
   return `<div class="panel about">
     <div class="row"><h2>ABOUT THE MAKER</h2><button class="iconbtn" data-act="close" style="flex:none">Close</button></div>
     <div class="maker-head">${A.avatar({ face: 2, body: 9, bottom: 9, top: 6 }, 96)}
-      <div><p class="px" style="font-size:16px;color:var(--gold)">CESAR</p><p class="dim">Creator &amp; Developer, Banker vs Repo</p></div></div>
+      <div><p class="px" style="font-size:16px;color:var(--gold)">CESAR</p><p class="dim">Creator &amp; Developer</p></div></div>
     <ul class="cv">
-      <li><b>YEG Startup Community Awards</b><span>One of the event leads · ${ext('https://yegstartupawards.ca', 'yegstartupawards.ca')}</span></li>
-      <li><b>Founder &amp; Grant Advisor, Northern Valley Partners</b><span>${ext('https://northernvalley.ca', 'northernvalley.ca')}</span></li>
       <li><b>Commercial Banker</b><span>National Bank of Canada</span></li>
+      <li><b>Founder &amp; Grant Advisor</b><span>Northern Valley Partners · ${ext('https://northernvalley.ca', 'northernvalley.ca')}</span></li>
       <li><b>Director, Board of Directors</b><span>DAMA Edmonton · ${ext('https://dama-edmonton.org', 'dama-edmonton.org')}</span></li>
+      <li><b>YEG Startup Community Awards</b><span>One of the event leads · ${ext('https://yegstartupawards.ca', 'yegstartupawards.ca')}</span></li>
       <li><b>BA in Economics</b><span>University of Alberta${li ? ' · ' + ext(li, 'LinkedIn profile') : ''}</span></li>
     </ul>
   </div>`;
@@ -315,6 +315,7 @@ function myFile(me) {
     <div class="lbl">${repo ? 'COVER RATING (WHAT TO CLAIM)' : 'RISK RATING · 6 = DEFAULT'}</div>
     ${meter(v, repo ? 5 : 6)}
     ${me.role === 'banker' ? `<div class="small dim">Self-funding: ${me.selfSave ? 'used' : 'available once'}</div>` : ''}
+    ${repo ? `<div class="small dim">Self-repossession alibi: ${me.selfSave ? 'used' : 'available once'}</div>` : ''}
     ${repo && me.partners && me.partners.length ? `<div class="small">Partner Repo: <b>${me.partners.map(pname).map(esc).join(', ')}</b></div>` : ''}
   </div>`;
 }
@@ -463,8 +464,8 @@ function vRoom() {
       let title, sub, cls, opts;
       if (me.role === 'repo') {
         title = need > 1 ? 'DOUBLE SHIFT: REPOSSESS TWO' : 'WHO\'S GETTING REPOSSESSED?';
-        sub = 'Their risk worsens by 1. You can\'t repossess a fellow Repo.'; cls = '';
-        opts = aliveP.filter(p => p.id !== pid && !(me.partners || []).includes(p.id)).map(p => ({ p, ok: true }));
+        sub = 'Their risk worsens by 1. You can\'t repossess a fellow Repo. Once per game you can repossess yourself as an alibi: your cover rating goes up by 1.'; cls = '';
+        opts = aliveP.filter(p => !(me.partners || []).includes(p.id)).map(p => ({ p, ok: p.id !== pid || !me.selfSave }));
         if (me.partnerPicks && me.partnerPicks.some(Boolean)) sub += ` Partner picked: ${me.partnerPicks.filter(Boolean).map(x => x.map(pname).map(esc).join(', ')).join('; ')}.`;
       } else if (me.role === 'banker') {
         title = need > 1 ? 'GRANT: FUND TWO' : 'WHO GETS FUNDED?';
@@ -557,7 +558,7 @@ function rules() {
     <p>4 to 8 players. Everyone is a borrower at the same bank, and a secret Repo is hiding among you.</p>
     <h3>ROLES</h3>
     <ul><li><b class="role-banker">Banker</b> (1): each night, funds one person. Their risk improves by 1. Can fund themselves once per game.</li>
-    <li><b class="role-repo">Repo</b> (1 Repo for 4–5 players, 2 for 6–8): each night, repossesses one honest player. Their risk worsens by 1. The Repo has no real rating and can't default, so they fake one.</li>
+    <li><b class="role-repo">Repo</b> (1 Repo for 4–5 players, 2 for 6–8): each night, repossesses one honest player. Their risk worsens by 1. Once per game, a Repo can repossess themselves as an alibi. The Repo has no real rating and can't default, so they fake one.</li>
     <li><b class="role-borrower">Borrowers</b>: honest players. Tell the truth and find the Repo.</li></ul>
     <h3>RISK RATING</h3>
     <ul><li>Everyone starts at 3. 1 is rock solid, 5 is on thin ice.</li><li>Hit 6 and you default. You're out.</li><li>Only you can see your own rating. Tap "My file" any time.</li></ul>
