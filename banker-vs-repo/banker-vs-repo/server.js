@@ -383,6 +383,18 @@ io.on('connection', s => {
     checkAll(r) || broadcast(r);
   });
 
+  // Emoji reactions during the game: 👀 🤨 🤥 😂
+  const REACTS = ['👀', '🤨', '🤥', '😂'];
+  let lastReact = 0;
+  s.on('react', d => {
+    const r = room(), p = me();
+    if (!r || !p || r.phase === 'lobby' || r.phase === 'countdown') return;
+    const e = String((d && d.e) || '');
+    if (!REACTS.includes(e) || Date.now() - lastReact < 2000) return;
+    lastReact = Date.now();
+    for (const q of r.players.values()) if (q.connected && q.sid) io.to(q.sid).emit('react', { id: pid, e });
+  });
+
   s.on('again', () => { const r = room(); if (r && r.host === pid && r.phase === 'over') toLobby(r); });
 
   s.on('leave', () => { leaveCurrent(); pidRoom.delete(pid); s.emit('left'); });
