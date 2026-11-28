@@ -118,7 +118,59 @@ const BOT_LINES = [
   'My {ind} business is doing great, thanks for asking.',
   'If I default, it was {name}.',
   'Banker, if you\'re out there, I could use some cash.',
-  'Hmm. {name} is acting shady.'
+  'Hmm. {name} is acting shady.',
+  '{name} is giving strong \'missed a payment\' energy.',
+  'Not saying it\'s {name}, but it\'s probably {name}.',
+  '{name}, blink twice if you own a moving truck.',
+  '{name} answered way too fast. Suspicious.',
+  '{name} hasn\'t blinked in three rounds.',
+  'I\'ve seen {name}\'s credit file. Yikes.',
+  '{name} keeps checking their phone. Texting the Repo?',
+  '{name} said \'trust me\'. Nobody honest says \'trust me\'.',
+  'Why is {name} so calm? My business is on fire.',
+  '{name} and {name2} have been way too friendly tonight.',
+  'Either {name} or {name2}. I\'d bet my TFSA on it.',
+  '{name}, walk me through your cash flow. Slowly.',
+  '{name} looks like they\'ve repossessed a boat before.',
+  '{name} smells like cardboard boxes and packing tape.',
+  'I\'m watching you, {name}. Respectfully.',
+  'I would never repossess anyone. I can barely parallel park.',
+  'I\'m so honest I declare my Tim Hortons rewards.',
+  'My books are cleaner than a Zamboni\'d rink.',
+  'I\'ve never even lifted a couch, let alone repossessed one.',
+  'Amortize this: I\'m innocent.',
+  'My business plan is solid. It has three bullet points.',
+  'My rating is {rating}, and I\'ve got the receipts. Somewhere.',
+  'I can\'t be the Repo. I don\'t own a single bungee cord.',
+  'Check my file. Spotless. Mostly. Okay, a little dusty.',
+  'If I were the Repo, would I be this nervous? Actually, don\'t answer that.',
+  'Whoever the Banker is: I accept e-transfers.',
+  'Banker, I\'ll name my firstborn after you. Please.',
+  'This room has more red flags than a bad loan file.',
+  'My {ind} business needs a line of credit and a hug.',
+  'Rates are up, morale is down, and someone here is lying.',
+  'I\'d ask for a loan, but I know how this bank works.',
+  'The prime rate isn\'t the only thing going up tonight. So is my blood pressure.',
+  'I\'ve got collateral. It\'s mostly vibes.',
+  'Debt-to-income ratio? I don\'t know her.',
+  'If this goes badly, I\'m moving to Saskatchewan.',
+  'Sorry, but I think it\'s {name}. Sorry.',
+  'This is more stressful than the Oilers in overtime.',
+  'I\'d trade my whole {ind} business for a double-double right now.',
+  'My {ind} business survived a Prairie winter. It\'ll survive {name}.',
+  'Someone here is colder than January in Winnipeg.',
+  'I\'ve had more trust in a Montreal pothole than in {name}.',
+  'Lying at a bank party? That\'s not very Canadian of you, {name}.',
+  'Does anyone else hear a moving truck beeping in reverse?',
+  'Last night was quiet. Too quiet.',
+  'Skip? Bold strategy. The Repo says thanks.',
+  'Let\'s vote someone out before my {ind} business does.',
+  'Okay, real talk: who\'s NOT the Repo?',
+  'If we get this wrong, we\'re all getting packed into boxes.',
+  'Every time I trust someone, my rating goes up.',
+  'That event hit me harder than my last tax bill.',
+  'Ready to vote. My gut says {name}.',
+  'Quiet people are either honest or very, very guilty.'
 ];
 function addBot(r) {
   const used = [...r.players.values()].map(p => p.name);
@@ -131,7 +183,9 @@ function addBot(r) {
 function botLine(r, b) {
   const others = alive(r).filter(q => q.id !== b.id && !(b.role === 'repo' && q.role === 'repo'));
   const t = others.length ? rnd(others).name : 'someone';
-  return rnd(BOT_LINES).replace('{name}', t)
+  const rest = others.filter(q => q.name !== t);
+  const t2 = rest.length ? rnd(rest).name : 'someone';
+  return rnd(BOT_LINES).split('{name2}').join(t2).split('{name}').join(t)
     .replace('{rating}', b.role === 'repo' ? b.cover : b.rating)
     .replace('{ind}', (D.INDUSTRIES[b.industry] || 'business').replace(/ \(.*\)/, '').toLowerCase());
 }
