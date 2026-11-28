@@ -105,6 +105,45 @@ socket.on('react', ({ id, e }) => {
   beep(990, 0.05, 'square', 0, 0.03);
   setTimeout(() => el.remove(), 2600);
 });
+// ---------- chat dock (lives outside #app so typing survives re-renders) ----------
+const dock = document.createElement('div');
+dock.id = 'chatdock'; dock.hidden = true;
+dock.innerHTML = `<button class="chathead" type="button" data-act="chattoggle" aria-label="Show or hide chat"><span>CHAT</span><span class="unread" hidden></span><span class="caret">▾</span></button>
+  <div class="chatbody"><div class="msgs" aria-live="polite"></div>
+  <form class="chatform"><input type="text" maxlength="140" autocomplete="off" aria-label="Chat message" placeholder="Say something…"><button type="submit" class="iconbtn">Send</button></form></div>`;
+document.body.appendChild(dock);
+let chatOpen = true, chatSeen = 0, chatShown = -1;
+const chatIn = dock.querySelector('input'), chatList = dock.querySelector('.msgs'), unreadEl = dock.querySelector('.unread');
+dock.querySelector('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = chatIn.value.trim();
+  if (!t) return;
+  socket.emit('chat', { text: t });
+  chatIn.value = '';
+});
+function updateChat() {
+  const st = S.room;
+  const show = !!(S.view === 'room' && st && ['lobby', 'discuss', 'vote', 'reveal', 'over'].includes(st.phase));
+  dock.hidden = !show;
+  document.body.classList.toggle('chat-open', show && chatOpen);
+  document.body.classList.toggle('chat-closed', show && !chatOpen);
+  dock.classList.toggle('closed', !chatOpen);
+  if (!show) return;
+  const out = st.me && !st.me.alive && (st.phase === 'discuss' || st.phase === 'vote');
+  const can = st.phase === 'lobby' || st.phase === 'over' || ((st.phase === 'discuss' || st.phase === 'vote') && st.me && st.me.alive);
+  chatIn.disabled = !can;
+  chatIn.placeholder = can ? 'Say something…' : out ? 'You\'re out, so you can only watch' : 'Chat opens during discussion';
+  const msgs = st.chat || [];
+  const last = msgs.length ? msgs[msgs.length - 1].n : 0;
+  if (last !== chatShown) {
+    chatList.innerHTML = msgs.length ? msgs.map(m => `<div class="msg${m.id === pid ? ' me' : ''}"><b>${esc(m.name)}${m.bot ? ' <i>bot</i>' : ''}</b> ${esc(m.text)}</div>`).join('') : '<p class="dim small">No messages yet.</p>';
+    chatList.scrollTop = chatList.scrollHeight;
+    chatShown = last;
+  }
+  if (chatOpen) chatSeen = last;
+  const unread = msgs.filter(m => m.n > chatSeen).length;
+  unreadEl.hidden = !unread; unreadEl.textContent = unread;
+}
 function sendReact(e) {
   if (Date.now() - lastSent < 2000) return;
   lastSent = Date.now();
@@ -166,7 +205,7 @@ const qr = d => `/qr.svg?d=${encodeURIComponent(d)}`;
 function plCard(p, opts) {
   opts = opts || {};
   const stamp = !p.alive && p.outReason ? `<span class="stamp">${p.outReason === 'default' ? 'DEFAULT' : p.outReason === 'left' ? 'LEFT' : 'CALLED'}</span>` : '';
-  return `<div class="pl ${p.connected ? '' : 'off'} ${p.alive ? '' : 'out'}">${A.avatar(p.avatar, opts.size || 64)}${stamp}<span class="nm">${esc(p.name)}</span>${opts.tag || ''}</div>`;
+  return `<div class="pl ${p.connected ? '' : 'off'} ${p.alive ? '' : 'out'}">${A.avatar(p.avatar, opts.size || 64)}${stamp}<span class="nm">${esc(p.name)}</span>${opts.tag || ''}${p.bot && !opts.tag ? '<span class="tag bot">BOT</span>' : ''}</div>`;
 }
 function meter(v, max) {
   let s = '';
@@ -275,8 +314,9 @@ function vRoom() {
           <img src="${qr(location.origin + '/?join=' + st.code)}" alt="QR code to join room ${esc(st.code)}">
           <p class="dim small">Scan to join, or open the game and enter the code.</p>
         </div>
-        <div class="panel"><div class="lineup">${P.map(p => plCard(p, { tag: p.id === st.host ? '<span class="tag">HOST</span>' : '' })).join('')}</div>
+        <div class="panel"><div class="lineup">${P.map(p => plCard(p, { tag: p.id === st.host ? '<span class="tag">HOST</span>' : p.bot ? '<span class="tag bot">BOT</span>' : '' })).join('')}</div>
         <p class="dim small center">${n}/8 players · need at least 4</p></div>
+        ${host ? `<div class="row"><button class="iconbtn" data-act="addbot" ${n >= 8 ? 'disabled' : ''}>+ Add bot</button><button class="iconbtn" data-act="rmbot" ${P.some(p => p.bot) ? '' : 'disabled'}>− Remove bot</button></div><p class="dim small">Short on people? Bots vote, chat and take night actions. They can be the Repo too.</p>` : ''}
         ${host || !(P.find(p => p.id === st.host) || {}).connected ? `<button class="btn green" data-act="start" ${can ? '' : 'disabled'}>${can ? 'Start game' : 'Waiting for players'}</button>
           <label class="toggle"><input type="checkbox" data-act="narr" ${S.narrator ? 'checked' : ''}> Read events out loud from this phone</label>`
           : '<p class="center dim">Waiting for the host to start…</p>'}
@@ -423,6 +463,8 @@ function rules() {
     <h3>WINNING</h3>
     <ul><li>The bank wins when every Repo is voted out.</li><li>The Repo wins when the Repos equal the honest players left (with one Repo, that's the final two).</li>
     <li>★ Banker of the Year: the honest survivor with the best risk rating. Ties share it.</li></ul>
+    <h3>CHAT AND BOTS</h3>
+    <ul><li>Type in the chat during discussion and voting, or tap a reaction: 👀 🤨 🤥 😂.</li><li>The host can add bots in the lobby. Bots vote, chat and act at night, and one might be the Repo.</li></ul>
     <h3>OPTIONAL HOUSE RULES</h3>
     <ul><li>Vote out an honest player? Take a sip. Caught as the Repo? Finish your sip.</li><li>Sips, not shots, and any drink counts: pop and water too.</li></ul>
   </div>`;
@@ -439,6 +481,7 @@ function render() {
   else if (S.view === 'avatar') h = vAvatar();
   else h = S.room ? vRoom() : vHome();
   if (h !== lastHTML) { $('#app').innerHTML = h; lastHTML = h; }
+  updateChat();
   tick();
 }
 let lastCount = 0;
@@ -510,6 +553,9 @@ document.addEventListener('click', e => {
     case 'ready': socket.emit('ready'); return;
     case 'vote': socket.emit('vote', { target: el.dataset.id }); return;
     case 'react': sendReact(el.dataset.e); return;
+    case 'addbot': socket.emit('addbot'); return;
+    case 'rmbot': socket.emit('rmbot'); return;
+    case 'chattoggle': chatOpen = !chatOpen; break;
     case 'again': socket.emit('again'); return;
   }
   render();
