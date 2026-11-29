@@ -103,78 +103,103 @@ function emitReact(r, id, e) {
 }
 
 // ---------- bots ----------
-const BOT_NAMES = ['Loonie Larry', 'Toonie Tina', 'Audit Annie', 'Margin Mo', 'Ledger Lou', 'Prime Pat', 'Collateral Carl', 'Equity Eve', 'Covenant Cam', 'Interest Ivy'];
+const BOT_NAMES = ['Dani Daycare', 'Loonie Larry', 'Toonie Tina', 'Audit Annie', 'Margin Mo', 'Ledger Lou', 'Prime Pat', 'Collateral Carl', 'Equity Eve', 'Covenant Cam', 'Interest Ivy'];
 const BOT_LINES = [
+  // claims about themselves ({rating} is real for honest bots, the cover story for a Repo bot)
   'My risk rating is {rating}. Totally fine.',
-  '{name} has been really quiet...',
-  'I don\'t trust {name}.',
-  'That event barely touched me.',
-  'Who got repossessed last night? That\'s our clue.',
-  'I\'m honest, I swear on my RRSP.',
-  '{name}, what\'s your rating?',
-  'I swear I heard a moving truck backing up last night.',
-  'I\'m voting {name}.',
-  'Let\'s not skip. The Repo loves a skip.',
+  'I\'m sitting at a {rating}. Could be worse. Could be a 6.',
+  'Rating {rating} and holding. My accountant is very proud.',
   'My {ind} business is doing great, thanks for asking.',
-  'If I default, it was {name}.',
-  'Banker, if you\'re out there, I could use some cash.',
+  'Look, {ind} is a tough industry. I\'m surviving.',
+  'I\'m honest, I swear on my RRSP.',
+  'I have nothing to hide. My books are cleaner than a fresh audit.',
+  'Trust me, I\'m the Banker. (Okay, maybe I\'m not.)',
+  'If I were the Repo, would I really be this charming?',
+  'I\'ve never even seen a repo truck. What does one look like?',
+  'Honestly, I\'m just here for the free snacks.',
+  // accusations
+  '{name} has been really quiet...',
+  'I don\'t trust {name}. Too calm for a rate hike.',
+  '{name}, what\'s your rating? Exact number, please.',
   'Hmm. {name} is acting shady.',
-  '{name} is giving strong \'missed a payment\' energy.',
+  'I\'m voting {name}. Nothing personal, it\'s just credit.',
+  'If I default, it was {name}. Write that down.',
+  '{name} smiled when the event came up. Suspicious.',
+  '{name} keeps changing the subject. Classic Repo move.',
+  'Has anyone actually seen {name}\'s financials?',
+  '{name}, you look like someone who drives a repo truck.',
+  'My gut says {name}. My gut is rarely wrong. Except about crypto.',
+  // strategy talk
+  'Whose collateral got seized? That\'s our clue.',
+  'Let\'s not skip. The Repo loves a skip.',
+  'Banker, if you\'re out there, I could use some cash.',
+  'Something smells like a repo truck.',
+  'Whoever is sending that repo truck, I\'m onto you.',
+  'Follow the money, people. Follow the money.',
+  'Quick, everyone say your rating at the same time. Go.',
+  'The Repo is in this chat right now. Statistically.',
+  'This is worse than a covenant breach on a Friday.',
+  'I\'ve seen cleaner balance sheets at a lemonade stand.',
+  'Credit committee is now in session. Who\'s lying?',
+  // more banter
+  'My rating is {rating}, and I have the spreadsheet to prove it.',
+  'I\'d show you my file, but it\'s… laminated. Very official.',
+  'I pay my invoices in 30 days. Net 30. Like a hero.',
+  'My {ind} business survived 2008. It can survive this chat.',
+  'I\'m a {rating}. Not a 6. Never a 6.',
+  'Honestly my biggest risk is this conversation.',
+  'Can we get a second opinion? Maybe from compliance?',
+  'I\'m not sweating. It\'s just warm in here. From the money.',
+  'I bank with integrity. And snacks.',
+  '{name} reminds me of a guy who once financed a boat with a credit card.',
+  '{name}, blink twice if you own a repo truck.',
+  '{name} said "trust me" earlier. Nobody honest says "trust me."',
+  'I\'ve got my eye on {name}. Both eyes, actually.',
+  '{name} is giving strong "missed a payment" energy.',
   'Not saying it\'s {name}, but it\'s probably {name}.',
-  '{name}, blink twice if you own a moving truck.',
-  '{name} answered way too fast. Suspicious.',
-  '{name} hasn\'t blinked in three rounds.',
-  'I\'ve seen {name}\'s credit file. Yikes.',
-  '{name} keeps checking their phone. Texting the Repo?',
-  '{name} said \'trust me\'. Nobody honest says \'trust me\'.',
-  'Why is {name} so calm? My business is on fire.',
-  '{name} and {name2} have been way too friendly tonight.',
-  'Either {name} or {name2}. I\'d bet my TFSA on it.',
-  '{name}, walk me through your cash flow. Slowly.',
-  '{name} looks like they\'ve repossessed a boat before.',
-  '{name} smells like cardboard boxes and packing tape.',
-  'I\'m watching you, {name}. Respectfully.',
+  '{name}, your debt service coverage is showing.',
+  'Show of hands: who thinks {name} looks nervous?',
+  '{name} keeps saying "we." Who\'s "we," {name}?',
   'I would never repossess anyone. I can barely parallel park.',
-  'I\'m so honest I declare my Tim Hortons rewards.',
-  'My books are cleaner than a Zamboni\'d rink.',
-  'I\'ve never even lifted a couch, let alone repossessed one.',
-  'Amortize this: I\'m innocent.',
-  'My business plan is solid. It has three bullet points.',
-  'My rating is {rating}, and I\'ve got the receipts. Somewhere.',
-  'I can\'t be the Repo. I don\'t own a single bungee cord.',
-  'Check my file. Spotless. Mostly. Okay, a little dusty.',
-  'If I were the Repo, would I be this nervous? Actually, don\'t answer that.',
-  'Whoever the Banker is: I accept e-transfers.',
-  'Banker, I\'ll name my firstborn after you. Please.',
+  'Does anyone else hear a truck beeping in reverse?',
+  'Interest rates are high and so is my suspicion.',
   'This room has more red flags than a bad loan file.',
-  'My {ind} business needs a line of credit and a hug.',
-  'Rates are up, morale is down, and someone here is lying.',
-  'I\'d ask for a loan, but I know how this bank works.',
-  'The prime rate isn\'t the only thing going up tonight. So is my blood pressure.',
-  'I\'ve got collateral. It\'s mostly vibes.',
-  'Debt-to-income ratio? I don\'t know her.',
+  'We need to call a loan, not call it a night.',
+  'Remember: the Repo profits when we panic. Stay calm. Mostly.',
+  'Whoever the Banker is: I accept e-transfers.',
+  'I\'m one bad quarter away from selling candles online.',
   'If this goes badly, I\'m moving to Saskatchewan.',
-  'Sorry, but I think it\'s {name}. Sorry.',
-  'This is more stressful than the Oilers in overtime.',
-  'I\'d trade my whole {ind} business for a double-double right now.',
-  'My {ind} business survived a Prairie winter. It\'ll survive {name}.',
-  'Someone here is colder than January in Winnipeg.',
-  'I\'ve had more trust in a Montreal pothole than in {name}.',
-  'Lying at a bank party? That\'s not very Canadian of you, {name}.',
-  'Does anyone else hear a moving truck beeping in reverse?',
-  'Last night was quiet. Too quiet.',
-  'Skip? Bold strategy. The Repo says thanks.',
-  'Let\'s vote someone out before my {ind} business does.',
-  'Okay, real talk: who\'s NOT the Repo?',
-  'If we get this wrong, we\'re all getting packed into boxes.',
-  'Every time I trust someone, my rating goes up.',
-  'That event hit me harder than my last tax bill.',
-  'Ready to vote. My gut says {name}.',
-  'Quiet people are either honest or very, very guilty.'
+  'I came here to network, not to lose my collateral.',
+  'Okay, real talk: who\'s been reading the fine print?',
+  'Amortize this: I\'m innocent.',
+  'This is exactly why I read the covenants.',
+  'My business plan is solid. It has three bullet points.',
+  'I\'m suspicious of anyone with a perfect rating. Nobody\'s perfect.',
+  'Let the record show I was nice to everyone. Mostly.',
+  'Someone here definitely has a repo truck parked outside.'
 ];
+// lines that react to what just happened this round
+function contextLines(r, b) {
+  const out = [];
+  const name = id => (r.players.get(id) || {}).name;
+  if (r.morning) {
+    for (const id of r.morning.tows) if (id !== b.id && name(id)) out.push(`${name(id)} lost some collateral. Who wanted them gone?`, `Poor ${name(id)}. That repo truck didn't come out of nowhere.`);
+    for (const id of r.morning.funds) if (name(id)) out.push(id === b.id ? 'Thank you, mystery Banker. Very generous.' : `${name(id)} got cash last night. Must be nice.`);
+    for (const d of r.morning.defaults) if (name(d.id)) out.push(`RIP ${name(d.id)}'s business. Gone too soon.`);
+    if (r.morning.strike) out.push('A quiet night thanks to Canada Post. Now we talk.');
+  }
+  if (r.event) {
+    const hit = r.event.results && r.event.results[b.industry];
+    if (hit > 0) out.push(`"${r.event.title}" hit my industry hard. Ugh.`, 'That news hurt me. Not gonna lie.');
+    else if (hit < 0) out.push(`"${r.event.title}" was great news for me, honestly.`, 'I\'ll take that good news, thank you.');
+    else out.push(`"${r.event.title}" didn't touch me. Lucky.`);
+  }
+  return out;
+}
 function addBot(r) {
   const used = [...r.players.values()].map(p => p.name);
-  const name = BOT_NAMES.find(n => !used.includes(n)) || 'Bot ' + (r.players.size + 1);
+  const free = BOT_NAMES.filter(n => !used.includes(n));
+  const name = free.length ? rnd(free) : 'Bot ' + (r.players.size + 1); // random pick each time
   const ri = n => Math.floor(Math.random() * n);
   const id = 'bot_' + Math.random().toString(36).slice(2, 8);
   r.players.set(id, { id, name, bot: true, avatar: { face: ri(D.FACE.length), body: ri(D.CLOTH.length), bottom: ri(D.CLOTH.length), top: ri(D.TOPS.length) },
@@ -183,9 +208,13 @@ function addBot(r) {
 function botLine(r, b) {
   const others = alive(r).filter(q => q.id !== b.id && !(b.role === 'repo' && q.role === 'repo'));
   const t = others.length ? rnd(others).name : 'someone';
-  const rest = others.filter(q => q.name !== t);
-  const t2 = rest.length ? rnd(rest).name : 'someone';
-  return rnd(BOT_LINES).split('{name2}').join(t2).split('{name}').join(t)
+  b.said = b.said || new Set();
+  const ctx = contextLines(r, b).filter(l => !b.said.has(l));
+  let pool = BOT_LINES.filter(l => !b.said.has(l));
+  if (!pool.length) { b.said.clear(); pool = BOT_LINES; }
+  const line = ctx.length && Math.random() < 0.45 ? rnd(ctx) : rnd(pool);
+  b.said.add(line);
+  return line.split('{name}').join(t)
     .replace('{rating}', b.role === 'repo' ? b.cover : b.rating)
     .replace('{ind}', (D.INDUSTRIES[b.industry] || 'business').replace(/ \(.*\)/, '').toLowerCase());
 }
@@ -201,7 +230,6 @@ function botsAct(r) {
       if (!b.alive || r.night.picks[b.id]) return;
       const need = r.night.need[b.id];
       let opts = alive(r).filter(q => b.role === 'repo' ? q.role !== 'repo' : b.role === 'banker' ? (q.id !== b.id || !b.selfSave) : q.id !== b.id);
-      if (b.role === 'repo' && !b.selfSave && Math.random() < 0.15) { nightSubmit(r, b, [b.id].concat(shuffle(opts).map(q => q.id)).slice(0, Math.min(need, opts.length + 1))); return; }
       let picks = shuffle(opts).slice(0, Math.min(need, opts.length)).map(q => q.id);
       if (b.role === 'banker' && !b.selfSave && b.rating >= 5) picks = [b.id].concat(picks.filter(id => id !== b.id)).slice(0, Math.min(need, opts.length));
       nightSubmit(r, b, picks);
@@ -231,8 +259,8 @@ function botsAct(r) {
 
 // ---------- game flow ----------
 function startGame(r) {
-  for (const p of r.players.values()) Object.assign(p, { alive: true, role: null, industry: null, rating: 3, cover: 3, selfSave: false, outReason: null, lastDelta: 0, nightDelta: 0 });
-  Object.assign(r, { round: 0, used: [], event: null, night: null, morning: null, votes: {}, result: null, winner: null, trophy: [], ready: new Set(), chat: [] });
+  for (const p of r.players.values()) { Object.assign(p, { alive: true, role: null, industry: null, rating: 3, cover: 3, selfSave: false, outReason: null, lastDelta: 0, nightDelta: 0 }); if (p.said) p.said.clear(); }
+  Object.assign(r, { round: 0, used: [], event: null, night: null, morning: null, votes: {}, result: null, winner: null, trophy: [], ready: new Set(), chat: [], polls: [] });
   setPhase(r, 'countdown', T.countdown, dealRoles);
 }
 
@@ -297,7 +325,7 @@ function nightSubmit(r, p, targets) {
   const valid = t => {
     const q = r.players.get(t);
     if (!q || !q.alive) return false;
-    if (p.role === 'repo') return q.role !== 'repo' || (t === p.id && !p.selfSave);
+    if (p.role === 'repo') return q.role !== 'repo';
     if (p.role === 'banker') return t !== p.id || !p.selfSave;
     return t !== p.id;
   };
@@ -310,6 +338,10 @@ function nightSubmit(r, p, targets) {
 
 function resolveNight(r) {
   if (r.phase !== 'night') return;
+  // secret poll: borrowers' "who looks shady" picks, revealed at the end
+  const counts = {};
+  for (const p of alive(r)) if (p.role === 'borrower' && r.night.picks[p.id]) for (const t of r.night.picks[p.id]) counts[t] = (counts[t] || 0) + 1;
+  if (Object.keys(counts).length) r.polls.push({ round: r.round, counts });
   const tows = [], funds = [];
   for (const p of alive(r)) {
     let t = r.night.picks[p.id];
@@ -319,7 +351,6 @@ function resolveNight(r) {
         t = opts.slice(0, r.night.need[p.id]).map(q => q.id);
       }
       tows.push(...t);
-      if (t.includes(p.id)) p.selfSave = true; // used his one self-repossession
     } else if (p.role === 'banker' && t) {
       funds.push(...t);
       if (t.includes(p.id)) p.selfSave = true;
@@ -335,7 +366,7 @@ function morning(r, tows, funds) {
   const defaults = [];
   for (const p of alive(r)) {
     const d = delta[p.id] || 0;
-    if (p.role === 'repo') { const b = p.cover; p.cover = clamp(p.cover + d, 1, 5); p.nightDelta = p.cover - b; }
+    if (p.role === 'repo') { const b = p.cover; p.cover = clamp(p.cover + Math.min(0, d), 1, 5); p.nightDelta = p.cover - b; }
     else {
       const b = p.rating; p.rating = clamp(p.rating + d, 1, 6); p.nightDelta = p.rating - b;
       if (p.rating >= 6) { p.alive = false; p.outReason = 'default'; defaults.push({ id: p.id, role: p.role }); }
@@ -413,7 +444,7 @@ function viewFor(r, pid) {
   const v = { code: r.code, host: r.host, you: pid, phase: r.phase, left: r.deadline ? Math.max(0, r.deadline - Date.now()) : 0, total: r.total || 0,
     round: r.round, players, event: r.event, morning: r.morning, result: r.result, winner: r.winner, trophy: r.trophy,
     readyCount: r.ready.size, voteCount: Object.keys(r.votes).length, aliveCount: alive(r).length,
-    nightDone: r.night ? Object.keys(r.night.picks).length : 0, chat: (r.chat || []).slice(-30) };
+    nightDone: r.night ? Object.keys(r.night.picks).length : 0, chat: (r.chat || []).slice(-30), polls: over ? (r.polls || []) : [] };
   if (me) {
     v.me = { role: me.role, industry: me.industry, rating: me.rating, cover: me.cover, selfSave: me.selfSave, alive: me.alive,
       lastDelta: me.lastDelta, nightDelta: me.nightDelta, ready: r.ready.has(pid), voted: r.votes[pid] || null };
