@@ -508,7 +508,7 @@ function vRoom() {
       return `${hud(st)}<div class="panel"><h2>CALL A LOAN</h2><p class="dim small">Tap who you think is the Repo. Most votes is out. A tie means nobody's out.</p>
         <div class="picks">${aliveP.filter(p => p.id !== pid).map(p => `<button class="pick" data-act="vote" data-id="${esc(p.id)}">${A.avatar(p.avatar, 52)}<span class="nm">${esc(p.name)}</span></button>`).join('')}</div>
         <button class="btn alt skip" data-act="vote" data-id="skip">Skip vote</button>
-        <p class="dim small">Skipping keeps everyone in, but the Repo still tows tonight.</p></div>`;
+        <p class="dim small">Skipping keeps everyone in, but the Repo still seizes collateral tonight.</p></div>`;
     }
     case 'reveal': {
       const r = st.result;
@@ -518,7 +518,7 @@ function vRoom() {
         const p = P.find(x => x.id === r.out);
         body = `${plCard(p, { size: 90 })}<div class="role-name ${r.role === 'repo' ? 'role-repo' : 'role-borrower'}">${r.role === 'repo' ? 'THE REPO!' : 'HONEST'}</div>
           <p>${esc(p.name)}'s loan was called. They were ${r.role === 'repo' ? 'the Repo!' : r.role === 'banker' ? 'the <b class="role-banker">Banker</b>.' : 'an honest borrower.'}</p>`;
-      } else body = `<h2>${r.reason === 'tie' ? 'TIE VOTE' : r.reason === 'skip' ? 'VOTE SKIPPED' : 'NO VOTES'}</h2><p>Nobody is out. The Repo keeps towing.</p>`;
+      } else body = `<h2>${r.reason === 'tie' ? 'TIE VOTE' : r.reason === 'skip' ? 'VOTE SKIPPED' : 'NO VOTES'}</h2><p>Nobody is out. The Repo keeps seizing collateral.</p>`;
       return `${hud(st)}<div class="panel center win">${body}${tally ? `<div class="tally">${tally}</div>` : ''}</div>`;
     }
     case 'over': {
@@ -565,8 +565,8 @@ function rules() {
     <ul><li>Everyone starts at 3. 1 is rock solid, 5 is on thin ice.</li><li>Hit 6 and you default. You're out.</li><li>Only you can see your own rating. Tap "My file" any time.</li></ul>
     <h3>EACH ROUND</h3>
     <ul><li><b>Event:</b> news hits certain industries. Some get better, some get worse.</li>
-    <li><b>Night:</b> the Repo tows, the Banker funds. Everyone else votes in a secret poll on who looks shady, so every phone is busy. The poll results come out at the end.</li>
-    <li><b>Morning:</b> everyone sees who got towed and who got cash, but not who sent the trucks.</li>
+    <li><b>Night:</b> the Repo seizes collateral, the Banker funds. Everyone else votes in a secret poll on who looks shady, so every phone is busy. The poll results come out at the end.</li>
+    <li><b>Morning:</b> everyone sees whose collateral was seized and who got cash, but not who sent the trucks.</li>
     <li><b>Discuss:</b> argue it out. Quiet people look suspicious.</li>
     <li><b>Vote:</b> call someone's loan or skip. Most votes is out and their role is shown. A tie means nobody's out.</li></ul>
     <h3>WINNING</h3>
