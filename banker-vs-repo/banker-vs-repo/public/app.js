@@ -21,7 +21,7 @@ const ROLE = {
   banker: { name: 'BANKER', cls: 'role-banker', art: () => A.money(56),
     desc: 'You\'re on the honest side. Each night you fund one person and their risk improves by 1. You can fund yourself once per game. Keep people alive and help find the Repo.' },
   repo: { name: 'REPO', cls: 'role-repo', art: () => A.tow(56),
-    desc: 'You\'re the bad guy. You have no real rating and can\'t default, so you have to fake it. Each night you tow one honest player and their risk worsens by 1. Survive until the Repos match the honest players left.' },
+    desc: 'You\'re the bad guy. You have no real rating and can\'t default, so you have to fake it. Each night you seize collateral from one honest player and their risk worsens by 1. Survive until the Repos match the honest players left.' },
   borrower: { name: 'BORROWER', cls: 'role-borrower', art: () => A.avatar(S.profile.avatar, 70),
     desc: 'You\'re honest. Keep your file healthy, tell the truth, and vote out the Repo before your business defaults.' }
 };
@@ -63,8 +63,8 @@ function audio() {
 }
 function applySound() {
   if (!ac) return;
-  sfxBus.gain.value = SND.sfx ? (SND.sfxVol / 5) * 1.6 : 0;
-  musicBus.gain.value = SND.music ? (SND.musicVol / 5) * 0.9 : 0;
+  sfxBus.gain.value = SND.sfx ? 1.28 : 0;   // fixed levels: phones' own volume buttons do the rest
+  musicBus.gain.value = SND.music ? 0.54 : 0;
   if (SND.music) startMusic(); else stopMusic();
 }
 function saveSound() { store.set('sound', SND); applySound(); }
@@ -145,14 +145,13 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function soundPanel() {
-  const bars = (key, on) => `<div class="vol" role="group" aria-label="${key === 'musicVol' ? 'Music' : 'Sound effects'} volume">${[1, 2, 3, 4, 5].map(i => `<button class="vb ${on && SND[key] >= i ? 'on' : ''}" style="height:${10 + i * 7}px" data-act="vol" data-k="${key}" data-v="${i}" aria-label="Volume ${i} of 5"></button>`).join('')}</div>`;
-  const row = (label, key, volKey) => `<div class="sndrow"><span class="lbl">${label}</span>
-    <button class="sw-toggle ${SND[key] ? 'on' : ''}" data-act="sndtoggle" data-k="${key}" aria-pressed="${SND[key]}">${SND[key] ? 'ON' : 'OFF'}</button>${bars(volKey, SND[key])}</div>`;
+  const row = (label, key) => `<div class="sndrow" style="grid-template-columns:minmax(0,1fr) auto"><span class="lbl">${label}</span>
+    <button class="sw-toggle ${SND[key] ? 'on' : ''}" data-act="sndtoggle" data-k="${key}" aria-pressed="${SND[key]}">${SND[key] ? 'ON' : 'OFF'}</button></div>`;
   return `<div class="panel">
     <div class="row"><h2>SOUND</h2><button class="iconbtn" data-act="close" style="flex:none">Close</button></div>
-    ${row('MUSIC', 'music', 'musicVol')}
-    ${row('SFX', 'sfx', 'sfxVol')}
-    <p class="dim small">Music starts after your first tap. Your settings are saved on this phone.</p>
+    ${row('MUSIC', 'music')}
+    ${row('SOUND EFFECTS', 'sfx')}
+    <p class="dim small">Use your phone's volume buttons to make it louder or quieter. Music starts after your first tap.</p>
   </div>`;
 }
 const SFX = {
@@ -465,8 +464,8 @@ function vRoom() {
       const need = me.need || 1;
       let title, sub, cls, opts;
       if (me.role === 'repo') {
-        title = need > 1 ? 'DOUBLE SHIFT: TOW TWO' : 'WHO GETS TOWED?';
-        sub = 'Their risk worsens by 1. You can\'t tow a fellow Repo.'; cls = '';
+        title = need > 1 ? 'DOUBLE SHIFT: SEIZE FROM TWO' : 'WHOSE COLLATERAL DO YOU SEIZE?';
+        sub = 'Their risk worsens by 1. You can\'t seize from a fellow Repo.'; cls = '';
         opts = aliveP.filter(p => p.id !== pid && !(me.partners || []).includes(p.id)).map(p => ({ p, ok: true }));
         if (me.partnerPicks && me.partnerPicks.some(Boolean)) sub += ` Partner picked: ${me.partnerPicks.filter(Boolean).map(x => x.map(pname).map(esc).join(', ')).join('; ')}.`;
       } else if (me.role === 'banker') {
@@ -482,7 +481,7 @@ function vRoom() {
       return `${hud(st)}
         <div class="panel"><h2>${title}</h2><p class="dim small">${sub}</p>
         <div class="picks">${opts.map(({ p, ok }) => `<button class="pick ${cls} ${S.sel.includes(p.id) ? 'on' : ''}" data-act="sel" data-id="${esc(p.id)}" data-max="${want}" ${ok ? '' : 'disabled'}>${A.avatar(p.avatar, 52)}<span class="nm">${p.id === pid ? 'You' : esc(p.name)}</span></button>`).join('')}</div></div>
-        <button class="btn ${me.role === 'repo' ? 'red' : ''}" data-act="night" ${S.sel.length === want ? '' : 'disabled'}>${me.role === 'repo' ? 'Send the tow truck' : me.role === 'banker' ? 'Send the money truck' : 'Cast secret vote'}</button>`;
+        <button class="btn ${me.role === 'repo' ? 'red' : ''}" data-act="night" ${S.sel.length === want ? '' : 'disabled'}>${me.role === 'repo' ? 'Seize collateral' : me.role === 'banker' ? 'Send the money truck' : 'Cast secret vote'}</button>`;
     }
     case 'morning': {
       const m = st.morning, find = id => P.find(p => p.id === id);
@@ -560,7 +559,7 @@ function rules() {
     <p>4 to 8 players. Everyone is a borrower at the same bank, and a secret Repo is hiding among you.</p>
     <h3>ROLES</h3>
     <ul><li><b class="role-banker">Banker</b> (1): each night, funds one person. Their risk improves by 1. Can fund themselves once per game.</li>
-    <li><b class="role-repo">Repo</b> (1 Repo for 4–5 players, 2 for 6–8): each night, tows one honest player. Their risk worsens by 1. The Repo has no real rating and can't default, so they fake one.</li>
+    <li><b class="role-repo">Repo</b> (1 Repo for 4–5 players, 2 for 6–8): each night, seizes collateral from one honest player. Their risk worsens by 1. The Repo has no real rating and can't default, so they fake one.</li>
     <li><b class="role-borrower">Borrowers</b>: honest players. Tell the truth and find the Repo.</li></ul>
     <h3>RISK RATING</h3>
     <ul><li>Everyone starts at 3. 1 is rock solid, 5 is on thin ice.</li><li>Hit 6 and you default. You're out.</li><li>Only you can see your own rating. Tap "My file" any time.</li></ul>
@@ -624,7 +623,6 @@ document.addEventListener('click', e => {
     case 'about': $('#modal').innerHTML = about(); $('#modal').hidden = false; return;
     case 'sound': audio(); $('#modal').innerHTML = soundPanel(); $('#modal').hidden = false; return;
     case 'sndtoggle': SND[el.dataset.k] = !SND[el.dataset.k]; saveSound(); $('#modal').innerHTML = soundPanel(); if (SND.sfx) SFX.tap(); return;
-    case 'vol': { const k = el.dataset.k; SND[k] = +el.dataset.v; SND[k === 'musicVol' ? 'music' : 'sfx'] = true; saveSound(); $('#modal').innerHTML = soundPanel(); if (k === 'sfxVol') SFX.tap(); return; }
     case 'close': $('#modal').hidden = true; return;
     case 'checkcode': {
       const v = ($('#code').value || '').replace(/\D/g, '');

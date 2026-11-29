@@ -47,13 +47,11 @@
   // ---- trucks on a 32 x 16 grid ----
   function tow(h) {
     const s = [
-      // orange-and-white moving truck: big box, box over the cab, cab facing right
-      R(1, 1, 20, 10, '#e8e8ef'), R(1, 1, 20, 1, '#ffffff'), R(1, 10, 20, 1, '#b4b4c2'),
-      R(2, 2, 1, 8, '#c6c6d2'), R(1, 6, 20, 3, '#f26a1b'), R(1, 6, 20, 1, '#ff9a55'),
-      R(21, 1, 5, 3, '#e8e8ef'), R(21, 1, 5, 1, '#ffffff'), R(21, 3, 5, 1, '#f26a1b'),
-      R(21, 4, 8, 7, '#f2f2f7'), R(24, 5, 4, 3, '#9fd8ff'), R(21, 8, 8, 1, '#f26a1b'),
-      R(29, 8, 1, 2, '#fff3a0'), R(28, 10, 3, 1, '#999'), R(1, 11, 28, 1, '#333'),
-      R(4, 11, 4, 4, '#111'), R(5, 12, 2, 2, '#888'), R(22, 11, 4, 4, '#111'), R(23, 12, 2, 2, '#888')
+      R(1, 2, 8, 1, '#555'), R(1, 2, 1, 5, '#555'), R(0, 7, 1, 3, '#bbb'), R(0, 9, 2, 1, '#bbb'),
+      R(2, 6, 18, 5, '#d7263d'), R(2, 6, 18, 1, '#ff6b7a'),
+      R(20, 3, 8, 8, '#d7263d'), R(20, 3, 8, 1, '#ff6b7a'), R(22, 4, 4, 3, '#9fd8ff'), R(24, 2, 2, 1, '#ffb300'),
+      R(28, 8, 3, 3, '#999'), R(30, 6, 1, 2, '#fff3a0'),
+      R(5, 11, 4, 4, '#111'), R(6, 12, 2, 2, '#888'), R(22, 11, 4, 4, '#111'), R(23, 12, 2, 2, '#888')
     ].join('');
     return `<svg class="truck" viewBox="0 0 32 16" height="${h || 40}" width="${(h || 40) * 2}" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
   }
@@ -137,10 +135,27 @@
     tower(o, r, 146, 96, 28, 214, '#262a5e', 0.42);
     o.push(R(152, 92, 16, 4, '#262a5e'), R(159, 86, 2, 6, '#9aa3ad'));
     o.push(`<polygon class="beam" points="160,88 60,60 60,70" fill="rgba(255,255,220,.18)"/>`);
-    // Olympic Stadium and leaning tower
-    o.push(`<ellipse cx="258" cy="210" rx="34" ry="11" fill="#2d3266"/><ellipse cx="258" cy="206" rx="30" ry="6" fill="#3d4380"/>`);
-    o.push(`<polygon points="222,212 232,212 266,96 258,92" fill="#c9cbe0"/><polygon points="258,92 266,96 268,90 262,86" fill="#e8e9f5"/>`);
-    for (let i = 0; i < 9; i++) o.push(R(Math.round(229 + i * 3.6), Math.round(200 - i * 12.5), 2, 2, '#ffd77a'));
+    // Biosphère: geodesic dome on Île Sainte-Hélène, drawn as a lit lattice ball
+    {
+      const cx = 258, cy = 192, rr = 30, base = 216;
+      o.push(`<clipPath id="bio"><rect x="${cx - rr}" y="${cy - rr}" width="${rr * 2}" height="${base - (cy - rr)}"/></clipPath>`);
+      o.push(`<g clip-path="url(#bio)"><circle cx="${cx}" cy="${cy}" r="${rr}" fill="#1f2a5c"/>`);
+      for (let y = cy - rr + 6; y < base; y += 6) {           // rings
+        const half = Math.round(Math.sqrt(Math.max(0, rr * rr - (y - cy) * (y - cy))));
+        if (half > 1) o.push(R(cx - half, y, half * 2, 1, '#7f9be8'));
+      }
+      for (let x = cx - rr + 6; x < cx + rr; x += 6) {        // meridians
+        const half = Math.round(Math.sqrt(Math.max(0, rr * rr - (x - cx) * (x - cx))));
+        if (half > 1) o.push(R(x, cy - half, 1, Math.min(half * 2, base - (cy - half)), '#7f9be8'));
+      }
+      for (let i = 0; i < 14; i++) {                          // glints where the lattice meets
+        const ang = (i / 14) * Math.PI * 2, d = rr * (0.3 + (i % 3) * 0.22);
+        const x = Math.round(cx + Math.cos(ang) * d), y = Math.round(cy + Math.sin(ang) * d);
+        if (y < base - 2) o.push(R(x, y, 2, 2, '#ffd77a'));
+      }
+      o.push(`<circle cx="${cx}" cy="${cy}" r="${rr}" fill="none" stroke="#a9bdf2" stroke-width="1.5"/></g>`);
+      o.push(R(cx - rr - 4, base, rr * 2 + 8, 3, '#2d3266'));
+    }
     river(o, r);
     // Jacques Cartier Bridge with its steel arch
     o.push(R(-700, 224, 1700, 4, '#1f4a3f'));
